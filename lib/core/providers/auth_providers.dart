@@ -6,6 +6,8 @@ import 'package:hobby_hub/data/auth/auth_repository.dart';
 import 'package:hobby_hub/domain/auth/auth_result.dart';
 import 'package:hobby_hub/presentation/auth/login_screen.dart';
 import 'package:hobby_hub/presentation/auth/register_screen.dart';
+import 'package:hobby_hub/presentation/discovery/discovery_detail_screen.dart';
+import 'package:hobby_hub/presentation/discovery/discovery_screen.dart';
 import 'package:hobby_hub/presentation/user/create_profile_screen.dart';
 import 'package:hobby_hub/presentation/user/view_profile_screen.dart';
 import 'package:hobby_hub/presentation/user/edit_profile_screen.dart';
@@ -132,6 +134,8 @@ GoRouter appRouter(Ref ref) {
         builder: (_, __) => const EditProfileScreen(),
       ),
 
+      GoRoute(path: '/discovery', builder: (_, __) => const DiscoveryScreen()),
+
       // Skill routes (all protected by auth check in redirect)
       GoRoute(path: '/skills', builder: (_, __) => const SkillListScreen()),
       GoRoute(path: '/skills/add', builder: (_, __) => const AddSkillScreen()),
@@ -144,6 +148,13 @@ GoRouter appRouter(Ref ref) {
         path: '/skills/:id/edit',
         builder: (_, state) =>
             EditSkillScreen(skillId: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: '/discovery/:userId/:skillId',
+        builder: (_, state) => DiscoveryDetailScreen(
+          userId: state.pathParameters['userId']!,
+          skillId: state.pathParameters['skillId']!,
+        ),
       ),
     ],
   );

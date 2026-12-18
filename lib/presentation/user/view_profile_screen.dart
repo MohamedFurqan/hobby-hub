@@ -159,6 +159,19 @@ class ViewProfileScreen extends ConsumerWidget {
                       ).textTheme.bodySmall?.copyWith(color: Colors.grey),
                     ),
                   ],
+                  // Discovery entry point
+                  const SizedBox(height: 32),
+                  OutlinedButton.icon(
+                    onPressed: () => context.go('/discovery'),
+                    icon: const Icon(Icons.explore_outlined),
+                    label: const Text('Discover Skills'),
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 24,
+                        vertical: 14,
+                      ),
+                    ),
+                  ),
                 ],
               ),
             );

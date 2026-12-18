@@ -6,12 +6,19 @@ import 'package:hobby_hub/data/auth/auth_repository.dart';
 import 'package:hobby_hub/domain/auth/auth_result.dart';
 import 'package:hobby_hub/presentation/auth/login_screen.dart';
 import 'package:hobby_hub/presentation/auth/register_screen.dart';
+import 'package:hobby_hub/presentation/user/create_profile_screen.dart';
+import 'package:hobby_hub/presentation/user/view_profile_screen.dart';
+import 'package:hobby_hub/presentation/user/edit_profile_screen.dart';
+import 'package:hobby_hub/core/providers/user_providers.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:hobby_hub/presentation/skill/skill_list_screen.dart';
+import 'package:hobby_hub/presentation/skill/add_skill_screen.dart';
+import 'package:hobby_hub/presentation/skill/skill_detail_screen.dart';
+import 'package:hobby_hub/presentation/skill/edit_skill_screen.dart';
 
 part 'auth_providers.g.dart';
 
 /// Adapter to convert Riverpod StreamProvider into GoRouter-compatible Listenable.
-/// GoRouter requires a Listenable for refreshListenable; this bridges the gap.
 class GoRouterRefreshStream extends ChangeNotifier {
   late final ProviderSubscription _sub;
 
@@ -26,20 +33,15 @@ class GoRouterRefreshStream extends ChangeNotifier {
   }
 }
 
-/// Provides the AuthRepository instance.
 @riverpod
-AuthRepository authRepository(Ref ref) {
-  return AuthRepository();
-}
+AuthRepository authRepository(Ref ref) => AuthRepository();
 
-/// Reactive stream of authentication state.
 @riverpod
 Stream<User?> authState(Ref ref) {
   final repository = ref.watch(authRepositoryProvider);
   return repository.authStateChanges;
 }
 
-/// Manages login operation state and execution.
 @riverpod
 class LoginNotifier extends _$LoginNotifier {
   @override
@@ -47,13 +49,13 @@ class LoginNotifier extends _$LoginNotifier {
 
   Future<void> login({required String email, required String password}) async {
     state = const AsyncLoading();
-    final repository = ref.read(authRepositoryProvider);
-    final result = await repository.login(email: email, password: password);
+    final result = await ref
+        .read(authRepositoryProvider)
+        .login(email: email, password: password);
     state = AsyncData(result);
   }
 }
 
-/// Manages registration operation state and execution.
 @riverpod
 class RegisterNotifier extends _$RegisterNotifier {
   @override
@@ -64,13 +66,13 @@ class RegisterNotifier extends _$RegisterNotifier {
     required String password,
   }) async {
     state = const AsyncLoading();
-    final repository = ref.read(authRepositoryProvider);
-    final result = await repository.register(email: email, password: password);
+    final result = await ref
+        .read(authRepositoryProvider)
+        .register(email: email, password: password);
     state = AsyncData(result);
   }
 }
 
-/// Manages logout operation.
 @riverpod
 class LogoutNotifier extends _$LogoutNotifier {
   @override
@@ -78,83 +80,71 @@ class LogoutNotifier extends _$LogoutNotifier {
 
   Future<void> logout() async {
     state = const AsyncLoading();
-    final repository = ref.read(authRepositoryProvider);
-    await repository.logout();
+    await ref.read(authRepositoryProvider).logout();
     state = const AsyncData(null);
   }
 }
 
-/// Provides the application router with auth-aware redirects.
+/// Application router with auth-aware and profile-aware redirects.
 @riverpod
 GoRouter appRouter(Ref ref) {
-  // Create refresh listenable that triggers redirect re-evaluation on auth change
   final refreshStream = GoRouterRefreshStream(ref);
-
-  // Keep reference alive for router lifetime
   ref.onDispose(() => refreshStream.dispose());
 
   return GoRouter(
     initialLocation: '/login',
     refreshListenable: refreshStream,
-    redirect: (context, state) {
-      final authAsync = ref.read(authStateProvider);
-      final isLoggedIn = authAsync.valueOrNull != null;
-      final isAuthRoute =
-          state.matchedLocation == '/login' ||
-          state.matchedLocation == '/register';
+    redirect: (context, state) async {
+      final isLoggedIn = ref.read(authStateProvider).valueOrNull != null;
+      final path = state.matchedLocation;
+      final isAuthRoute = path == '/login' || path == '/register';
 
-      if (!isLoggedIn && !isAuthRoute) return '/login';
-      if (isLoggedIn && isAuthRoute) return '/home';
-      return null;
+      if (!isLoggedIn) return isAuthRoute ? null : '/login';
+
+      if (isAuthRoute) {
+        final hasProfile = await ref.read(hasProfileProvider.future);
+        return hasProfile ? '/view-profile' : '/create-profile';
+      }
+
+      if (path == '/create-profile') {
+        final hasProfile = await ref.read(hasProfileProvider.future);
+        return hasProfile ? '/view-profile' : null;
+      }
+
+      return null; // All other routes accessible to authenticated users
     },
     routes: [
-      GoRoute(path: '/login', builder: (context, state) => const LoginScreen()),
+      // Authentication routes
+      GoRoute(path: '/login', builder: (_, __) => const LoginScreen()),
+      GoRoute(path: '/register', builder: (_, __) => const RegisterScreen()),
+
+      // Profile routes
       GoRoute(
-        path: '/register',
-        builder: (context, state) => const RegisterScreen(),
+        path: '/create-profile',
+        builder: (_, __) => const CreateProfileScreen(),
       ),
       GoRoute(
-        path: '/home',
-        builder: (context, state) => const _TemporaryHomeScreen(),
+        path: '/view-profile',
+        builder: (_, __) => const ViewProfileScreen(),
+      ),
+      GoRoute(
+        path: '/edit-profile',
+        builder: (_, __) => const EditProfileScreen(),
+      ),
+
+      // Skill routes (all protected by auth check in redirect)
+      GoRoute(path: '/skills', builder: (_, __) => const SkillListScreen()),
+      GoRoute(path: '/skills/add', builder: (_, __) => const AddSkillScreen()),
+      GoRoute(
+        path: '/skills/:id',
+        builder: (_, state) =>
+            SkillDetailScreen(skillId: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: '/skills/:id/edit',
+        builder: (_, state) =>
+            EditSkillScreen(skillId: state.pathParameters['id']!),
       ),
     ],
   );
-}
-
-/// Temporary authenticated placeholder until Module 09 dashboard.
-class _TemporaryHomeScreen extends ConsumerWidget {
-  const _TemporaryHomeScreen();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('HobbyHub'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.logout),
-            tooltip: 'Log out',
-            onPressed: () async {
-              await ref.read(logoutNotifierProvider.notifier).logout();
-            },
-          ),
-        ],
-      ),
-      body: const Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.check_circle_outline, size: 80, color: Colors.green),
-            SizedBox(height: 16),
-            Text('Authenticated Successfully', style: TextStyle(fontSize: 20)),
-            SizedBox(height: 8),
-            Text(
-              'Dashboard coming in Module 09',
-              style: TextStyle(color: Colors.grey),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 }

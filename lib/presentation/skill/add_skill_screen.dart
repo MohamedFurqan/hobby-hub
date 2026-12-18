@@ -19,6 +19,7 @@ class AddSkillScreen extends ConsumerStatefulWidget {
 class _AddSkillScreenState extends ConsumerState<AddSkillScreen> {
   final _nameController = TextEditingController();
   final _descriptionController = TextEditingController();
+  bool _isDiscoverable = false;
 
   SkillCategory? _selectedCategory;
   int _selectedProficiency = 3; // Default to Intermediate
@@ -66,6 +67,7 @@ class _AddSkillScreenState extends ConsumerState<AddSkillScreen> {
       description: _descriptionController.text.trim().isEmpty
           ? null
           : _descriptionController.text.trim(),
+      isDiscoverable: _isDiscoverable,
     );
 
     await ref.read(createSkillNotifierProvider.notifier).create(skill);
@@ -153,7 +155,7 @@ class _AddSkillScreenState extends ConsumerState<AddSkillScreen> {
               ),
               const SizedBox(height: 16),
 
-              // Description (optional)
+              // Description
               TextField(
                 controller: _descriptionController,
                 decoration: const InputDecoration(
@@ -166,6 +168,17 @@ class _AddSkillScreenState extends ConsumerState<AddSkillScreen> {
                 enabled: !isLoading,
               ),
               const SizedBox(height: 32),
+
+              SwitchListTile(
+                title: const Text('Make Discoverable'),
+                subtitle: const Text('Allow others to find this skill'),
+                value: _isDiscoverable,
+                onChanged: isLoading
+                    ? null
+                    : (value) => setState(() => _isDiscoverable = value),
+                contentPadding: EdgeInsets.zero,
+              ),
+              const SizedBox(height: 16),
 
               // Save button
               AppButton(

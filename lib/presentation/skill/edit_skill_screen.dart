@@ -20,6 +20,7 @@ class EditSkillScreen extends ConsumerStatefulWidget {
 class _EditSkillScreenState extends ConsumerState<EditSkillScreen> {
   final _nameController = TextEditingController();
   final _descriptionController = TextEditingController();
+  bool _isDiscoverable = false;
 
   SkillCategory? _selectedCategory;
   int _selectedProficiency = 3;
@@ -42,6 +43,7 @@ class _EditSkillScreenState extends ConsumerState<EditSkillScreen> {
       _selectedCategory = skill.category;
       _selectedProficiency = skill.proficiencyLevel;
       _dataLoaded = true;
+      _isDiscoverable = skill.isDiscoverable; // ← ADD THIS LINE inside setState
     });
   }
 
@@ -85,6 +87,7 @@ class _EditSkillScreenState extends ConsumerState<EditSkillScreen> {
       clearDescription:
           _descriptionController.text.trim().isEmpty &&
           existingSkill.description != null,
+      isDiscoverable: _isDiscoverable,
     );
 
     await ref
@@ -204,7 +207,7 @@ class _EditSkillScreenState extends ConsumerState<EditSkillScreen> {
                 ),
                 const SizedBox(height: 16),
 
-                // Description (optional)
+                // Description
                 TextField(
                   controller: _descriptionController,
                   decoration: const InputDecoration(
@@ -217,6 +220,17 @@ class _EditSkillScreenState extends ConsumerState<EditSkillScreen> {
                   enabled: !isLoading,
                 ),
                 const SizedBox(height: 32),
+
+                SwitchListTile(
+                  title: const Text('Make Discoverable'),
+                  subtitle: const Text('Allow others to find this skill'),
+                  value: _isDiscoverable,
+                  onChanged: isLoading
+                      ? null
+                      : (value) => setState(() => _isDiscoverable = value),
+                  contentPadding: EdgeInsets.zero,
+                ),
+                const SizedBox(height: 16),
 
                 // Save button
                 AppButton(

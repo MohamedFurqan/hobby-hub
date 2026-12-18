@@ -1,7 +1,6 @@
 import 'package:hobby_hub/domain/skill/skill_category.dart';
 
 /// Immutable skill entity for Firestore subcollection.
-/// Document path: users/{uid}/skills/{skillId}
 class SkillModel {
   final String? skillId; // Null until saved to Firestore
   final String userId;
@@ -9,6 +8,7 @@ class SkillModel {
   final SkillCategory category;
   final int proficiencyLevel; // 1-5
   final String? description;
+  final bool isDiscoverable;
   final String? createdAt; // ISO8601, server-set
   final String? updatedAt; // ISO8601, server-set
 
@@ -19,6 +19,7 @@ class SkillModel {
     required this.category,
     required this.proficiencyLevel,
     this.description,
+    this.isDiscoverable = false,
     this.createdAt,
     this.updatedAt,
   });
@@ -30,6 +31,7 @@ class SkillModel {
     required SkillCategory category,
     required int proficiencyLevel,
     String? description,
+    bool isDiscoverable = false,
   }) => SkillModel(
     userId: userId,
     name: name.trim(),
@@ -38,10 +40,10 @@ class SkillModel {
     description: description?.trim().isEmpty == true
         ? null
         : description?.trim(),
+    isDiscoverable: isDiscoverable,
   );
 
   /// Deserializes from Firestore document data.
-  /// [id] must be passed separately since it's the document ID, not a field.
   factory SkillModel.fromJson(Map<String, dynamic> json, String id) {
     return SkillModel(
       skillId: id,
@@ -50,13 +52,13 @@ class SkillModel {
       category: SkillCategory.fromString(json['category'] as String),
       proficiencyLevel: json['proficiencyLevel'] as int,
       description: json['description'] as String?,
+      isDiscoverable: json['isDiscoverable'] as bool? ?? false,
       createdAt: json['createdAt'] as String?,
       updatedAt: json['updatedAt'] as String?,
     );
   }
 
   /// Serializes to Map for Firestore writes.
-  /// Excludes skillId (document ID) and timestamps (server-set).
   Map<String, dynamic> toJson() {
     return {
       'userId': userId,
@@ -64,6 +66,7 @@ class SkillModel {
       'category': category.name,
       'proficiencyLevel': proficiencyLevel,
       if (description != null) 'description': description,
+      'isDiscoverable': isDiscoverable,
     };
   }
 
@@ -75,6 +78,7 @@ class SkillModel {
     SkillCategory? category,
     int? proficiencyLevel,
     String? description,
+    bool? isDiscoverable,
     bool clearDescription = false,
     String? createdAt,
     String? updatedAt,
@@ -86,6 +90,7 @@ class SkillModel {
       category: category ?? this.category,
       proficiencyLevel: proficiencyLevel ?? this.proficiencyLevel,
       description: clearDescription ? null : (description ?? this.description),
+      isDiscoverable: isDiscoverable ?? this.isDiscoverable,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );

@@ -8,6 +8,10 @@ import 'package:hobby_hub/presentation/auth/login_screen.dart';
 import 'package:hobby_hub/presentation/auth/register_screen.dart';
 import 'package:hobby_hub/presentation/discovery/discovery_detail_screen.dart';
 import 'package:hobby_hub/presentation/discovery/discovery_screen.dart';
+import 'package:hobby_hub/presentation/session/add_session_screen.dart';
+import 'package:hobby_hub/presentation/session/edit_session_screen.dart';
+import 'package:hobby_hub/presentation/session/session_detail_screen.dart';
+import 'package:hobby_hub/presentation/session/session_history_screen.dart';
 import 'package:hobby_hub/presentation/user/create_profile_screen.dart';
 import 'package:hobby_hub/presentation/user/view_profile_screen.dart';
 import 'package:hobby_hub/presentation/user/edit_profile_screen.dart';
@@ -136,7 +140,7 @@ GoRouter appRouter(Ref ref) {
 
       GoRoute(path: '/discovery', builder: (_, __) => const DiscoveryScreen()),
 
-      // Skill routes (all protected by auth check in redirect)
+      // Skill routes
       GoRoute(path: '/skills', builder: (_, __) => const SkillListScreen()),
       GoRoute(path: '/skills/add', builder: (_, __) => const AddSkillScreen()),
       GoRoute(
@@ -149,12 +153,37 @@ GoRouter appRouter(Ref ref) {
         builder: (_, state) =>
             EditSkillScreen(skillId: state.pathParameters['id']!),
       ),
+
+      // Session routes
+      GoRoute(
+        path: '/sessions',
+        builder: (_, __) => const SessionHistoryScreen(),
+      ),
+      GoRoute(
+        path: '/sessions/add',
+        builder: (_, __) => const AddSessionScreen(),
+      ),
+      GoRoute(
+        path: '/sessions/:id',
+        builder: (_, state) =>
+            SessionDetailScreen(sessionId: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: '/sessions/:id/edit',
+        builder: (_, state) =>
+            EditSessionScreen(sessionId: state.pathParameters['id']!),
+      ),
+
       GoRoute(
         path: '/discovery/:userId/:skillId',
         builder: (_, state) => DiscoveryDetailScreen(
           userId: state.pathParameters['userId']!,
           skillId: state.pathParameters['skillId']!,
         ),
+      ),
+      GoRoute(
+        path: '/sessions',
+        builder: (_, __) => const SessionHistoryScreen(),
       ),
     ],
   );

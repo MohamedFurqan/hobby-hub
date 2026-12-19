@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:hobby_hub/domain/skill/skill_category.dart';
 import 'package:hobby_hub/domain/skill/skill_model.dart';
+import 'package:flutter/foundation.dart';
 
 /// Represents a discoverable skill with its owner's public profile info.
 class DiscoveredSkill {
@@ -114,7 +115,13 @@ class DiscoveryRepository {
       }
 
       return results;
-    } on FirebaseException catch (_) {
+    } on FirebaseException catch (e) {
+      debugPrint('═══════════════════════════════════════════════════════');
+      debugPrint('DISCOVERY FIRESTORE ERROR');
+      debugPrint('code: ${e.code}');
+      debugPrint('message: ${e.message}');
+      debugPrint('toString: ${e.toString()}');
+      debugPrint('═══════════════════════════════════════════════════════');
       rethrow; // Let provider handle error mapping
     }
   }

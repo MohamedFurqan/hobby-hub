@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -21,6 +22,8 @@ import 'package:hobby_hub/presentation/skill/skill_list_screen.dart';
 import 'package:hobby_hub/presentation/skill/add_skill_screen.dart';
 import 'package:hobby_hub/presentation/skill/skill_detail_screen.dart';
 import 'package:hobby_hub/presentation/skill/edit_skill_screen.dart';
+import 'package:hobby_hub/presentation/shared/widgets/sync_status_indicator.dart';
+import 'dart:async';
 
 part 'auth_providers.g.dart';
 
@@ -84,10 +87,48 @@ class LogoutNotifier extends _$LogoutNotifier {
   @override
   AsyncValue<void> build() => const AsyncData(null);
 
-  Future<void> logout() async {
+  /// Logs out the current user after attempting to flush pending Firestore writes.
+  /// If flush times out or fails, shows warning dialog allowing force logout.
+  Future<void> logout({bool force = false}) async {
     state = const AsyncLoading();
-    await ref.read(authRepositoryProvider).logout();
-    state = const AsyncData(null);
+
+    try {
+      if (!force) {
+        // Attempt to flush pending writes with timeout
+        final firestore = FirebaseFirestore.instance;
+        await firestore.terminate().timeout(
+          const Duration(seconds: 5),
+          onTimeout: () {
+            throw TimeoutException('Pending changes could not be synced.');
+          },
+        );
+      }
+
+      // Sign out after successful flush or forced logout
+      await ref.read(authRepositoryProvider).logout();
+      state = const AsyncData(null);
+    } on TimeoutException catch (_) {
+      // Flush timed out - return error state so UI can show warning dialog
+      state = const AsyncError(
+        'Some changes may not have been saved. Log out anyway?',
+        StackTrace.empty,
+      );
+    } on FirebaseException catch (e) {
+      // Firestore error during flush
+      state = AsyncError(
+        'Sync failed: ${e.message}. Log out anyway?',
+        StackTrace.empty,
+      );
+    } catch (e) {
+      // Unexpected error
+      state = AsyncError('Logout error: $e', StackTrace.empty);
+    }
+  }
+
+  /// Force logout without waiting for pending writes.
+  /// Called when user confirms they want to discard unsaved changes.
+  Future<void> forceLogout() async {
+    await logout(force: true);
   }
 }
 
@@ -120,71 +161,146 @@ GoRouter appRouter(Ref ref) {
       return null; // All other routes accessible to authenticated users
     },
     routes: [
-      // Authentication routes
+      // Authentication routes (no sync indicator)
       GoRoute(path: '/login', builder: (_, __) => const LoginScreen()),
       GoRoute(path: '/register', builder: (_, __) => const RegisterScreen()),
 
-      // Profile routes
+      // Profile routes (with sync indicator)
       GoRoute(
         path: '/create-profile',
-        builder: (_, __) => const CreateProfileScreen(),
+        builder: (_, __) => const _AuthenticatedScaffold(
+          title: 'Create Profile',
+          child: CreateProfileScreen(),
+        ),
       ),
       GoRoute(
         path: '/view-profile',
-        builder: (_, __) => const ViewProfileScreen(),
+        builder: (_, __) => const _AuthenticatedScaffold(
+          title: 'My Profile',
+          child: ViewProfileScreen(),
+        ),
       ),
       GoRoute(
         path: '/edit-profile',
-        builder: (_, __) => const EditProfileScreen(),
+        builder: (_, __) => const _AuthenticatedScaffold(
+          title: 'Edit Profile',
+          child: EditProfileScreen(),
+        ),
       ),
 
-      GoRoute(path: '/discovery', builder: (_, __) => const DiscoveryScreen()),
+      // Discovery routes (with sync indicator)
+      GoRoute(
+        path: '/discovery',
+        builder: (_, __) => const _AuthenticatedScaffold(
+          title: 'Discover Skills',
+          child: DiscoveryScreen(),
+        ),
+      ),
+      GoRoute(
+        path: '/discovery/:userId/:skillId',
+        builder: (_, state) => _AuthenticatedScaffold(
+          title: 'Skill Details',
+          child: DiscoveryDetailScreen(
+            userId: state.pathParameters['userId']!,
+            skillId: state.pathParameters['skillId']!,
+          ),
+        ),
+      ),
 
-      // Skill routes
-      GoRoute(path: '/skills', builder: (_, __) => const SkillListScreen()),
-      GoRoute(path: '/skills/add', builder: (_, __) => const AddSkillScreen()),
+      // Skill routes (with sync indicator)
+      GoRoute(
+        path: '/skills',
+        builder: (context, state) => _AuthenticatedScaffold(
+          title: 'My Skills',
+          floatingActionButton: FloatingActionButton.extended(
+            onPressed: () => context.push('/skills/add'),
+            icon: const Icon(Icons.add),
+            label: const Text('Add Skill'),
+          ),
+          child: const SkillListScreen(),
+        ),
+      ),
+      GoRoute(
+        path: '/skills/add',
+        builder: (_, __) => const _AuthenticatedScaffold(
+          title: 'Add Skill',
+          child: AddSkillScreen(),
+        ),
+      ),
       GoRoute(
         path: '/skills/:id',
-        builder: (_, state) =>
-            SkillDetailScreen(skillId: state.pathParameters['id']!),
+        builder: (_, state) => _AuthenticatedScaffold(
+          title: 'Skill Details',
+          child: SkillDetailScreen(skillId: state.pathParameters['id']!),
+        ),
       ),
       GoRoute(
         path: '/skills/:id/edit',
-        builder: (_, state) =>
-            EditSkillScreen(skillId: state.pathParameters['id']!),
+        builder: (_, state) => _AuthenticatedScaffold(
+          title: 'Edit Skill',
+          child: EditSkillScreen(skillId: state.pathParameters['id']!),
+        ),
       ),
 
       // Session routes
       GoRoute(
         path: '/sessions',
-        builder: (_, __) => const SessionHistoryScreen(),
-      ),
-      GoRoute(
-        path: '/sessions/add',
-        builder: (_, __) => const AddSessionScreen(),
-      ),
-      GoRoute(
-        path: '/sessions/:id',
-        builder: (_, state) =>
-            SessionDetailScreen(sessionId: state.pathParameters['id']!),
-      ),
-      GoRoute(
-        path: '/sessions/:id/edit',
-        builder: (_, state) =>
-            EditSessionScreen(sessionId: state.pathParameters['id']!),
-      ),
-
-      GoRoute(
-        path: '/discovery/:userId/:skillId',
-        builder: (_, state) => DiscoveryDetailScreen(
-          userId: state.pathParameters['userId']!,
-          skillId: state.pathParameters['skillId']!,
+        builder: (context, state) => _AuthenticatedScaffold(
+          title: 'Session History',
+          floatingActionButton: FloatingActionButton.extended(
+            onPressed: () => context.go('/sessions/add'),
+            icon: const Icon(Icons.add),
+            label: const Text('Log Session'),
+          ),
+          child: const SessionHistoryScreen(),
         ),
       ),
       GoRoute(
-        path: '/sessions',
-        builder: (_, __) => const SessionHistoryScreen(),
+        path: '/sessions/add',
+        builder: (_, __) => const _AuthenticatedScaffold(
+          title: 'Log Session',
+          child: AddSessionScreen(),
+        ),
+      ),
+      GoRoute(
+        path: '/sessions/:id',
+        builder: (_, state) => _AuthenticatedScaffold(
+          title: 'Session Details',
+          child: SessionDetailScreen(sessionId: state.pathParameters['id']!),
+        ),
+      ),
+      GoRoute(
+        path: '/sessions/:id/edit',
+        builder: (_, state) => _AuthenticatedScaffold(
+          title: 'Edit Session',
+          child: EditSessionScreen(sessionId: state.pathParameters['id']!),
+        ),
       ),
     ],
   );
+}
+
+/// Wraps authenticated screens with common AppBar containing sync indicator.
+class _AuthenticatedScaffold extends StatelessWidget {
+  final Widget child;
+  final String title;
+  final Widget? floatingActionButton;
+
+  const _AuthenticatedScaffold({
+    required this.child,
+    required this.title,
+    this.floatingActionButton,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(title),
+        actions: const [SyncStatusIndicator()],
+      ),
+      floatingActionButton: floatingActionButton,
+      body: child, // No SafeArea wrapper - screens handle their own
+    );
+  }
 }

@@ -21,19 +21,16 @@ class DiscoveryDetailScreen extends ConsumerWidget {
       discoveredSkillDetailProvider(userId, skillId),
     );
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Skill Details')),
-      body: SafeArea(
-        child: detailAsync.when(
-          loading: () => const Center(child: CircularProgressIndicator()),
-          error: (error, _) => _buildErrorState(context, ref, error),
-          data: (discovered) {
-            if (discovered == null) {
-              return _buildMissingState(context);
-            }
-            return _buildContent(context, discovered);
-          },
-        ),
+    return SafeArea(
+      child: detailAsync.when(
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (error, _) => _buildErrorState(context, ref, error),
+        data: (discovered) {
+          if (discovered == null) {
+            return _buildMissingState(context);
+          }
+          return _buildContent(context, discovered);
+        },
       ),
     );
   }
@@ -148,26 +145,6 @@ class DiscoveryDetailScreen extends ConsumerWidget {
             ),
             const SizedBox(height: 24),
           ],
-
-          // Timestamps
-          const Divider(),
-          const SizedBox(height: 8),
-          if (skill.createdAt != null)
-            Text(
-              'Created: ${_formatDate(skill.createdAt!)}',
-              style: Theme.of(
-                context,
-              ).textTheme.bodySmall?.copyWith(color: Colors.grey),
-            ),
-          if (skill.updatedAt != null) ...[
-            const SizedBox(height: 4),
-            Text(
-              'Last updated: ${_formatDate(skill.updatedAt!)}',
-              style: Theme.of(
-                context,
-              ).textTheme.bodySmall?.copyWith(color: Colors.grey),
-            ),
-          ],
         ],
       ),
     );
@@ -233,7 +210,7 @@ class DiscoveryDetailScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildErrorState(BuildContext context, ref, Object error) {
+  Widget _buildErrorState(BuildContext context, WidgetRef ref, Object error) {
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
@@ -283,15 +260,6 @@ class DiscoveryDetailScreen extends ConsumerWidget {
         return 'Expert';
       default:
         return 'Unknown';
-    }
-  }
-
-  String _formatDate(String iso8601) {
-    try {
-      final date = DateTime.parse(iso8601);
-      return '${date.day}/${date.month}/${date.year}';
-    } catch (_) {
-      return iso8601;
     }
   }
 }

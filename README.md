@@ -1,115 +1,169 @@
-# HobbyHub – Local Skill Exchange & Activity Tracker
+# HobbyHub
 
-> CI6330 Mobile Application Development Coursework 2  
-> Student ID: E173120 | Kingston University London
+A Flutter mobile application for tracking personal hobbies and skills, logging practice sessions, saving learning resources, and discovering other users' hobbies.
+
+**Student:** Mohamed Furqan (E173120)
+**Module:** CI6330 Mobile Application Development — Coursework 2 (2026/2027)
+**Institution:** Kingston University / ESoft
+
+---
 
 ## Overview
-HobbyHub is a Flutter mobile application enabling hobbyists to track skills, journal sessions, and discover local peers. Built with offline-first architecture and Firebase backend.
 
-## Tech Stack
-- **Framework:** Flutter 3.41.9 / Dart 3.11.5
-- **State Management:** Riverpod (code-generated)
-- **Backend:** Firebase (Auth, Firestore)
-- **Architecture:** Clean Architecture (Presentation → Domain → Data)
-- **Offline Strategy:** Firestore Native Persistence (baseline)
+HobbyHub is an individual Flutter coursework project in the **Entertainment and Lifestyle** domain. It lets users:
 
-## Project Structure
+- Create and manage hobbies/skills with categories and proficiency levels (1–5)
+- Record practice sessions with dates, durations, notes, and optional photos
+- Save useful learning resources (links, articles, video tutorials) associated with skills and sessions
+- Discover other users' shared skills with search, category, and location filters
+- Track activity statistics and view custom proficiency visualisations on a personalised dashboard
+
+The application uses **Flutter** and **Dart**, **Firebase Authentication** and **Cloud Firestore**, **Riverpod** for state management, and **GoRouter** for navigation.
+
+---
+
+## Features
+
+### Core (Module 01–03)
+- Email/password registration, login, logout, password reset
+- Auth-aware routing (protected screens redirect to login)
+- User profile with display name, bio, location, and Base64 avatar
+
+### Skills (Module 04–05)
+- Full CRUD for personal skills: name, category (Arts and Crafts, Music, Photography, Gardening, Cooking, Sports and Recreation, Collecting, DIY and Making), proficiency (1–5), description
+- Duplicate skill name prevention
+- Per-skill "Discoverable" toggle for cross-user sharing
+- Discovery screen: browse discoverable skills from other users, search by name, filter by category and owner location
+
+### Sessions (Module 06)
+- Full CRUD for practice sessions: associated skill (required), title, date (past/today only), duration (1–1440 min), notes, optional photo
+- Session history with filter-by-skill
+- Sessions sorted newest-first; denormalized `skillName` for historical accuracy
+
+### Offline & Sync (Module 07)
+- Firestore SDK persistence — cached reads and queued writes work offline
+- Real-time connectivity detection (DNS + Firestore reachability probe)
+- Sync status indicator (Online / Syncing / Offline) in the AppBar
+- Contextual sync banner on the dashboard when offline / syncing
+- Safe logout: flush pending writes with a 5-second timeout, force-logout option
+
+### Resources (Module 08)
+- Full CRUD for learning resources: type (Website, Article, Video Tutorial), title, URL, description, linked skill (required), optional linked session
+- Open resource URL in external browser (`url_launcher`)
+- Resources appear on the linked skill detail screen and session detail screen
+- URL format validation; skill/session ownership validation
+
+### Dashboard & Custom Components (Module 09)
+- Home dashboard (`/home`) as post-login landing
+- Personalised header (time-of-day greeting, avatar, display name, date)
+- Summary cards: Total Skills, Total Sessions, Total Practice Time, This Week
+- Quick Actions: Add Skill, Log Session, Discover, Resources
+- **Skill Proficiency Visualizer** — `CustomPainter`-drawn horizontal segmented bar per skill with gradient fill, tick marks at 20/40/60/80%, level label, and numeric badge
+- **Session Activity Timeline** — `CustomPainter`-drawn vertical timeline with filled dot for newest entry, outlined dots for older, and session cards
+- Welcome state for new users with no data
+- Bottom navigation shell (ShellRoute + Material 3 NavigationBar): Home · Skills · Sessions · Discover · Profile
+
+---
+
+## Technology Stack
+
+| Layer | Technology |
+|---|---|
+| Framework | Flutter (Dart) |
+| State management | Riverpod (with `riverpod_annotation` codegen) |
+| Routing | GoRouter (with `ShellRoute` for bottom nav) |
+| Backend | Firebase Authentication + Cloud Firestore |
+| Local persistence | Firestore SDK offline persistence (no separate local DB) |
+| HTTP / URL | `url_launcher` |
+| Image handling | `image_picker`, `image_cropper` (Base64 storage in Firestore) |
+| Date formatting | `intl` |
+| Connectivity | `connectivity_plus` + custom DNS/Firestore probe |
+
+---
+
+## Architecture
+
+Layered architecture with clear separation:
 lib/
- -core/ # Theme, constants, utils
- -data/ # Repositories, DTOs, data sources
- -domain/ # Entities, use cases, validators
- -presentation/ # Screens, widgets, providers, navigation
+├── core/
+│ └── providers/ # Riverpod providers and notifiers
+├── data/ # Repositories (Firestore access)
+│ ├── auth/
+│ ├── connectivity/
+│ ├── discovery/
+│ ├── resource/
+│ ├── session/
+│ ├── skill/
+│ └── user/
+├── domain/ # Immutable models and result types
+│ ├── auth/
+│ ├── dashboard/
+│ ├── resource/
+│ ├── session/
+│ ├── skill/
+│ └── user/
+└── presentation/ # Screens, widgets, and UI components
+├── auth/
+├── dashboard/
+│ └── widgets/ # DashboardHeader, DashboardSummaryCard, SkillProficiencyVisualizer, SessionActivityTimeline, QuickActionsRow
+├── discovery/
+├── resource/
+├── session/
+├── shared/
+│ └── widgets/ # AppButton, AppTextField, SyncStatusIndicator
+├── skill/
+└── user/
 
+text
 
-## Setup
-1. Clone repository
-2. Run `flutter pub get`
-3. Run `dart run build_runner build --delete-conflicting-outputs`
-4. Configure Firebase via `flutterfire configure` (see [Firebase Setup Guide](docs/firebase-setup.md))
-5. Run `flutter run`
+**Data flow:**
+- UI widgets → Riverpod providers → Repositories → Firestore
+- Firestore streams flow back through providers to UI (live updates)
+- Business logic lives in repositories and providers — never in UI widgets
+- State: `AsyncValue<T>` pattern (`AsyncLoading` / `AsyncData` / `AsyncError`)
 
-## Dependencies
-See [docs/dependencies.md](docs/dependencies.md) for full list with justifications (CW-44).
+---
 
-## Development Modules
-| Module | Status | Description |
-|--------|--------|-------------|
-| 01 – Foundation | ✅ Complete | Project setup, architecture, Firebase init, theme |
-| 02 – Authentication | ⏳ Pending | Registration, login, session management |
-| ... | ... | ... |
+## Database and Backend
 
-## Academic Integrity
-I have read and accepted all points in the Academic Integrity / Similarity Declaration 2026/7.
+**Firestore structure:**
+users/{uid}/
+{ displayName, email, bio, location, photoUrl (Base64), createdAt, updatedAt }
 
-## Module 08 — Resource Management and Sharing
+users/{uid}/skills/{skillId}/
+{ userId, name, category, proficiencyLevel, description, isDiscoverable, createdAt, updatedAt }
 
-### Features
-- Save, view, edit, and delete hobby-related resources (Website, Article, Video Tutorial).
-- Associate each resource with an existing skill (required) and optionally with a session of that skill.
-- Open resource URLs in the external browser.
-- Linked resources appear on the skill detail and session detail screens.
-- Full CRUD with client-side validation (title required, URL format checked) and server-side ownership validation.
-- Firestore security rules enforce owner-only access on `users/{uid}/resources/{resourceId}`.
+users/{uid}/sessions/{sessionId}/
+{ userId, skillId, skillName, title, sessionDate, durationMinutes, notes, imageBase64, createdAt, updatedAt }
 
-### Scope decision
-- **URL-only resources.** No document uploads. This keeps the offline architecture consistent with Module 07 (Firestore-only, no dual storage) and avoids a Firebase Storage billing/configuration dependency. The `ResourceType` enum is designed so document types can be added later without a data migration.
+users/{uid}/resources/{resourceId}/
+{ userId, title, description, resourceType, url, skillId, skillName, sessionId, sessionTitle, createdAt, updatedAt }
 
-### Offline behaviour
-- Resource metadata (title, description, type, URL, linked skill/session, timestamps) is cached by Firestore and available offline after first online read.
-- Create, edit, and delete operations work offline and sync automatically on reconnect (Firestore SDK write queue; idempotent per document reference — no duplicates).
-- Sync state is shown via the global `SyncStatusIndicator` in the AppBar (Online / Syncing / Offline).
+text
 
-### Known limitations
-- **URL content is not cached offline.** Only metadata is available offline. Opening a link while offline shows a browser/OS network error; the app does not claim URL content works offline.
-- **Offline reads require prior online access.** Firestore caches documents only after they have been read at least once online.
-- **Last-write-wins conflict resolution** (Firestore SDK default; consistent with Module 07).
-- **No per-resource sync badge** — resources rely on the global sync indicator (consistent with skills/sessions).
-- **Dangling skill/session references.** If a linked skill or session is deleted, the resource remains (no cascade delete) and displays "Unknown skill" / "Unknown session" until edited to re-link. This matches the denormalized `skillName`/`sessionTitle` design.
+**Security rules** (`firestore.rules`):
+- Owner-only write/delete for profile and all subcollections
+- Authenticated read on user profiles (for discovery owner info)
+- Collection-group read on `skills` where `isDiscoverable == true` (for discovery)
+- Resource subcollection: owner-only CRUD
 
-## Module 09 — Dashboard and Custom UI Components
+**Indexes required for discovery** (both collection-group scope):
+- `skills` collection group: `isDiscoverable` (Asc)
+- `skills` collection group: `isDiscoverable` (Asc) + `category` (Asc)
 
-### Features
-- **Home dashboard** (`/home`) as the post-login landing screen.
-- **Bottom navigation shell** (`ShellRoute` + Material 3 `NavigationBar`) with 5 tabs: Home · Skills · Sessions · Discover · Profile.
-- **Personalised header** — time-of-day greeting, avatar (photo or initials), display name, date, profile shortcut.
-- **Summary cards** — Total Skills, Total Sessions, Total Practice Time, This Week's practice time.
-- **Quick Actions row** — Add Skill, Log Session, Discover, Resources.
-- **Hobby Overview** — the custom Skill Proficiency Visualizer showing up to 5 recent skills.
-- **Recent Sessions** — the custom Session Activity Timeline showing up to 3 recent sessions.
-- **Contextual sync banner** — appears below Quick Actions when offline or syncing, with a Retry button; hidden when online.
-- **Welcome state** — friendly onboarding for new users with no skills/sessions/resources.
-- **Redesigned Profile screen** — card-based layout with hero avatar, About/Location cards, grouped actions (Edit Profile, My Resources, Log Out).
+---
 
-### Custom components (Module 09)
-1. **Skill Proficiency Visualizer** — `CustomPainter`-drawn horizontal segmented bar per skill. Draws a rounded track, gradient fill proportional to `proficiencyLevel` (1–5), four tick marks at 20/40/60/80% to segment the five levels, plus a level label and numeric badge. Accessible via `Semantics` label. Supports empty state and long skill names (tooltip).
-2. **Session Activity Timeline** — vertical timeline with a `CustomPainter`-drawn connecting line, filled dot for the newest entry, outlined dots for older entries, and cards showing title, skill, date, duration. Supports empty state.
+## Installation and Setup
 
-### Activity statistics — definitions
-- **Total Skills** — `skills.length`
-- **Total Sessions** — `sessions.length`
-- **Total Practice Time** — sum of `durationMinutes` across all sessions; formatted as `Xh Ym`
-- **This Week** — sum of `durationMinutes` for sessions with `sessionDate` within the last 7 days (rolling window); plus count of sessions in that window
-- **Most recently practised skill** — `skillName` of the newest session (sessions are ordered by `sessionDate` desc)
-- **Recent skills** — first 5 skills (ordered by `createdAt` desc)
-- **Recent sessions** — first 3 sessions (ordered by `sessionDate` desc)
-- **Average proficiency** — mean of `proficiencyLevel` across skills (0.0 when no skills)
+### Prerequisites
+- Flutter SDK (3.x) installed
+- Dart SDK (3.x)
+- Android Studio / Android SDK for Android builds
+- A Firebase project with Authentication (Email/Password) and Firestore enabled
+- Firebase CLI (`npm install -g firebase-tools`) for rules deployment
 
-All statistics are calculated client-side by `DashboardStats.fromData` from the existing Firestore-cached streams. No new queries, no hardcoded values.
-
-### Offline behaviour
-- All dashboard data comes from the existing Firestore-cached streams (skills, sessions, resources).
-- Offline: dashboard shows cached stats, Visualizer, and Timeline; sync banner appears with a Retry button; AppBar chip shows `Offline`.
-- Offline create/edit/delete for skills, sessions, and resources all succeed and queue for sync.
-- Discovery tab is not available offline (collection-group query — consistent with Module 07 limitation).
-
-### Navigation
-- `ShellRoute` wraps `/home`, `/skills`, `/sessions`, `/discovery`, `/view-profile` with a persistent bottom `NavigationBar`.
-- Detail/add/edit routes (`/skills/add`, `/skills/:id`, `/sessions/add`, `/sessions/:id`, `/resources`, `/edit-profile`, etc.) are outside the shell — full-screen, no bottom nav.
-- Post-login redirect goes to `/home`.
-
-### Offline write fix (Module 09)
-Three repository fixes were required to make offline create/edit reliable:
-1. `collection.add()` → `collection.doc().set()` in `createSkill`, `createSession`, `createResource` — `add()` generates IDs server-side and blocks offline; `doc().set()` generates IDs locally and queues immediately.
-2. Pre-write validation queries (`hasDuplicateName`, `_validateSkillOwnership`, `_validateSessionOwnership`) now use `GetOptions(source: Source.cache)` with a timeout — they read from cache instead of waiting for the server.
-3. `updateSkill`/`updateSession`/`updateResource` no longer call `getX()` after the update — they return the model directly. `getSkill`/`getSession`/`getResource` are now cache-first (cache hit instant, server fallback with timeout).
-4. `DeleteSkillNotifier.delete` / `DeleteSessionNotifier.delete` now return the result, and the detail screens use the returned value instead of re-reading provider state (which could re-create an autoDispose provider in `AsyncLoading`).
+### Setup Steps
+1. Clone the repository:
+   ```bash
+   git clone <repo-url>
+   cd hobby_hub

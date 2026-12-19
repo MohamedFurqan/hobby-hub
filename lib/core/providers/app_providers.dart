@@ -27,7 +27,6 @@ GoRouter appRouter(Ref ref) {
       // Define route categories
       final isAuthRoute = currentPath == '/login' || currentPath == '/register';
       final isProfileCreationRoute = currentPath == '/create-profile';
-      final isProtectedRoute = !isAuthRoute && !isProfileCreationRoute;
 
       // 1. Unauthenticated users → login (unless already on auth route)
       if (!isLoggedIn) {
@@ -48,7 +47,6 @@ GoRouter appRouter(Ref ref) {
       }
 
       // 4. All other protected routes are accessible to authenticated users
-      // (Future modules will add skill/session/dashboard routes here)
       return null;
     },
     routes: [

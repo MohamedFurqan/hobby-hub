@@ -61,7 +61,6 @@ class _ViewProfileScreenState extends ConsumerState<ViewProfileScreen> {
     final profileAsync = ref.watch(userProfileProvider);
     final email = FirebaseAuth.instance.currentUser?.email ?? '';
 
-    // Note: No Scaffold/AppBar here - provided by _AuthenticatedScaffold in router
     return SafeArea(
       child: profileAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
@@ -199,6 +198,31 @@ class _ViewProfileScreenState extends ConsumerState<ViewProfileScreen> {
                     ),
                   ),
                 ),
+
+                const SizedBox(height: 16),
+                // Resources entry point
+                OutlinedButton.icon(
+                  onPressed: () => context.go('/resources'),
+                  icon: const Icon(Icons.library_books_outlined),
+                  label: const Text('My Resources'),
+                ),
+
+                // In ViewProfileScreen build, after the "My Resources" button:
+                const SizedBox(height: 16),
+                // Skills entry point (interim until Module 09 navigation shell)
+                OutlinedButton.icon(
+                  onPressed: () => context.go('/skills'),
+                  icon: const Icon(Icons.psychology_outlined),
+                  label: const Text('My Skills'),
+                ),
+                const SizedBox(height: 16),
+                // Sessions entry point (interim until Module 09 navigation shell)
+                OutlinedButton.icon(
+                  onPressed: () => context.go('/sessions'),
+                  icon: const Icon(Icons.event_note_outlined),
+                  label: const Text('Session History'),
+                ),
+
                 const SizedBox(height: 16),
                 // Edit Profile button
                 OutlinedButton.icon(

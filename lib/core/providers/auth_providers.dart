@@ -9,6 +9,8 @@ import 'package:hobby_hub/presentation/auth/login_screen.dart';
 import 'package:hobby_hub/presentation/auth/register_screen.dart';
 import 'package:hobby_hub/presentation/discovery/discovery_detail_screen.dart';
 import 'package:hobby_hub/presentation/discovery/discovery_screen.dart';
+import 'package:hobby_hub/presentation/resource/add_resource_screen.dart';
+import 'package:hobby_hub/presentation/resource/resource_detail_screen.dart';
 import 'package:hobby_hub/presentation/session/add_session_screen.dart';
 import 'package:hobby_hub/presentation/session/edit_session_screen.dart';
 import 'package:hobby_hub/presentation/session/session_detail_screen.dart';
@@ -23,6 +25,8 @@ import 'package:hobby_hub/presentation/skill/add_skill_screen.dart';
 import 'package:hobby_hub/presentation/skill/skill_detail_screen.dart';
 import 'package:hobby_hub/presentation/skill/edit_skill_screen.dart';
 import 'package:hobby_hub/presentation/shared/widgets/sync_status_indicator.dart';
+import 'package:hobby_hub/presentation/resource/resource_list_screen.dart';
+import 'package:hobby_hub/presentation/resource/edit_resource_screen.dart';
 import 'dart:async';
 
 part 'auth_providers.g.dart';
@@ -88,7 +92,6 @@ class LogoutNotifier extends _$LogoutNotifier {
   AsyncValue<void> build() => const AsyncData(null);
 
   /// Logs out the current user after attempting to flush pending Firestore writes.
-  /// If flush times out or fails, shows warning dialog allowing force logout.
   Future<void> logout({bool force = false}) async {
     state = const AsyncLoading();
 
@@ -126,7 +129,6 @@ class LogoutNotifier extends _$LogoutNotifier {
   }
 
   /// Force logout without waiting for pending writes.
-  /// Called when user confirms they want to discard unsaved changes.
   Future<void> forceLogout() async {
     await logout(force: true);
   }
@@ -239,6 +241,44 @@ GoRouter appRouter(Ref ref) {
         builder: (_, state) => _AuthenticatedScaffold(
           title: 'Edit Skill',
           child: EditSkillScreen(skillId: state.pathParameters['id']!),
+        ),
+      ),
+
+      // Resource routes
+      GoRoute(
+        path: '/resources',
+        builder: (context, state) => _AuthenticatedScaffold(
+          title: 'My Resources',
+          floatingActionButton: FloatingActionButton.extended(
+            onPressed: () => context.push('/resources/add'),
+            icon: const Icon(Icons.add),
+            label: const Text('Add Resource'),
+          ),
+          child: const ResourceListScreen(),
+        ),
+      ),
+
+      GoRoute(
+        path: '/resources/add',
+        builder: (_, __) => const _AuthenticatedScaffold(
+          title: 'Add Resource',
+          child: AddResourceScreen(),
+        ),
+      ),
+
+      GoRoute(
+        path: '/resources/:id',
+        builder: (_, state) => _AuthenticatedScaffold(
+          title: 'Resource Details',
+          child: ResourceDetailScreen(resourceId: state.pathParameters['id']!),
+        ),
+      ),
+
+      GoRoute(
+        path: '/resources/:id/edit',
+        builder: (_, state) => _AuthenticatedScaffold(
+          title: 'Edit Resource',
+          child: EditResourceScreen(resourceId: state.pathParameters['id']!),
         ),
       ),
 

@@ -1,0 +1,30 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // User profiles
+    match /users/{userId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+
+      // Personal skills subcollection - owner-only CRUD
+      match /skills/{skillId} {
+        allow read, create, update, delete: if request.auth != null && request.auth.uid == userId;
+      }
+
+      // Personal sessions subcollection - owner-only CRUD
+      match /sessions/{sessionId} {
+        allow read, create, update, delete: if request.auth != null && request.auth.uid == userId;
+      }
+
+      // Personal resources subcollection - owner-only CRUD (Module 08)
+      match /resources/{resourceId} {
+        allow read, create, update, delete: if request.auth != null && request.auth.uid == userId;
+      }
+    }
+
+    // Collection group query for discovery (skills only)
+    match /{path=**}/skills/{skillId} {
+      allow read: if request.auth != null && resource.data.isDiscoverable == true;
+    }
+  }
+}

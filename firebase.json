@@ -1,1 +1,24 @@
-{"flutter":{"platforms":{"android":{"default":{"projectId":"hobbyhub-c4be9","appId":"1:464190398984:android:7203f1642e99b3e65de7bd","fileOutput":"android/app/google-services.json"}},"dart":{"lib/firebase_options.dart":{"projectId":"hobbyhub-c4be9","configurations":{"android":"1:464190398984:android:7203f1642e99b3e65de7bd"}}}}}}
+{
+  "flutter": {
+    "platforms": {
+      "android": {
+        "default": {
+          "projectId": "hobbyhub-c4be9",
+          "appId": "1:464190398984:android:7203f1642e99b3e65de7bd",
+          "fileOutput": "android/app/google-services.json"
+        }
+      },
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "hobbyhub-c4be9",
+          "configurations": {
+            "android": "1:464190398984:android:7203f1642e99b3e65de7bd"
+          }
+        }
+      }
+    }
+  },
+  "firestore": {
+    "rules": "firestore.rules"
+  }
+}

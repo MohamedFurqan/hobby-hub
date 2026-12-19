@@ -215,21 +215,19 @@ class SkillDetailScreen extends ConsumerWidget {
     );
 
     if (confirmed == true) {
-      await ref.read(deleteSkillNotifierProvider.notifier).delete(skillId);
-      // Check result after deletion
-      final deleteState = ref.read(deleteSkillNotifierProvider);
-      if (deleteState.hasValue && deleteState.value is SkillSuccess) {
-        if (context.mounted) context.go('/skills');
-      } else if (deleteState.hasValue && deleteState.value is SkillFailure) {
-        final failure = deleteState.value as SkillFailure;
-        if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(failure.message),
-              backgroundColor: Theme.of(context).colorScheme.error,
-            ),
-          );
-        }
+      final result = await ref
+          .read(deleteSkillNotifierProvider.notifier)
+          .delete(skillId);
+      if (!context.mounted) return;
+      if (result is SkillSuccess) {
+        context.go('/skills');
+      } else if (result is SkillFailure) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(result.message),
+            backgroundColor: Theme.of(context).colorScheme.error,
+          ),
+        );
       }
     }
   }

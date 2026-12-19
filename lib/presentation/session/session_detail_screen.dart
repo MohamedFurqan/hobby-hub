@@ -239,20 +239,19 @@ class SessionDetailScreen extends ConsumerWidget {
     );
 
     if (confirmed == true) {
-      await ref.read(deleteSessionNotifierProvider.notifier).delete(sessionId);
-      final deleteState = ref.read(deleteSessionNotifierProvider);
-      if (deleteState.hasValue && deleteState.value is SessionSuccess) {
-        if (context.mounted) context.go('/sessions');
-      } else if (deleteState.hasValue && deleteState.value is SessionFailure) {
-        final failure = deleteState.value as SessionFailure;
-        if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(failure.message),
-              backgroundColor: Theme.of(context).colorScheme.error,
-            ),
-          );
-        }
+      final result = await ref
+          .read(deleteSessionNotifierProvider.notifier)
+          .delete(sessionId);
+      if (!context.mounted) return;
+      if (result is SessionSuccess) {
+        context.go('/sessions');
+      } else if (result is SessionFailure) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(result.message),
+            backgroundColor: Theme.of(context).colorScheme.error,
+          ),
+        );
       }
     }
   }

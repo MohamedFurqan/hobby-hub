@@ -62,13 +62,14 @@ class DeleteSessionNotifier extends _$DeleteSessionNotifier {
   @override
   AsyncValue<SessionResult> build() => const AsyncData(SessionSuccess());
 
-  Future<void> delete(String sessionId) async {
+  Future<SessionResult> delete(String sessionId) async {
     state = const AsyncLoading();
     final repository = ref.read(sessionRepositoryProvider);
     final result = await repository.deleteSession(sessionId);
     state = AsyncData(result);
     // Stream auto-updates list; invalidate detail cache
     ref.invalidate(sessionDetailProvider(sessionId));
+    return result;
   }
 }
 

@@ -63,13 +63,14 @@ class DeleteResourceNotifier extends _$DeleteResourceNotifier {
   @override
   AsyncValue<ResourceResult> build() => const AsyncData(ResourceSuccess());
 
-  Future<void> delete(String resourceId) async {
+  Future<ResourceResult> delete(String resourceId) async {
     state = const AsyncLoading();
     final repository = ref.read(resourceRepositoryProvider);
     final result = await repository.deleteResource(resourceId);
     state = AsyncData(result);
     // Stream auto-updates list; invalidate detail cache
     ref.invalidate(resourceDetailProvider(resourceId));
+    return result;
   }
 }
 

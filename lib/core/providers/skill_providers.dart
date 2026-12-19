@@ -61,12 +61,13 @@ class DeleteSkillNotifier extends _$DeleteSkillNotifier {
   @override
   AsyncValue<SkillResult> build() => const AsyncData(SkillSuccess());
 
-  Future<void> delete(String skillId) async {
+  Future<SkillResult> delete(String skillId) async {
     state = const AsyncLoading();
     final repository = ref.read(skillRepositoryProvider);
     final result = await repository.deleteSkill(skillId);
     state = AsyncData(result);
     // Stream auto-updates list; invalidate detail cache
     ref.invalidate(skillDetailProvider(skillId));
+    return result;
   }
 }

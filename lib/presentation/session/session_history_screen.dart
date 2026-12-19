@@ -23,44 +23,38 @@ class _SessionHistoryScreenState extends ConsumerState<SessionHistoryScreen> {
     final sessionsAsync = ref.watch(sessionListProvider);
     final skillsAsync = ref.watch(skillListProvider);
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Session History')),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => context.go('/sessions/add'),
-        icon: const Icon(Icons.add),
-        label: const Text('Log Session'),
-      ),
-      body: SafeArea(
-        child: Column(
-          children: [
-            // Skill filter dropdown
-            _buildFilterBar(context, skillsAsync),
+    // Note: No Scaffold/AppBar/FAB here — provided by _AuthenticatedScaffold
+    // in auth_providers.dart. This screen returns content only.
+    return SafeArea(
+      child: Column(
+        children: [
+          // Skill filter dropdown
+          _buildFilterBar(context, skillsAsync),
 
-            // Session list
-            Expanded(
-              child: sessionsAsync.when(
-                loading: () => const Center(child: CircularProgressIndicator()),
-                error: (error, _) => _buildErrorState(context, ref, error),
-                data: (sessions) {
-                  // Apply client-side skill filter
-                  final filtered = _selectedSkillId == null
-                      ? sessions
-                      : sessions
-                            .where((s) => s.skillId == _selectedSkillId)
-                            .toList();
+          // Session list
+          Expanded(
+            child: sessionsAsync.when(
+              loading: () => const Center(child: CircularProgressIndicator()),
+              error: (error, _) => _buildErrorState(context, ref, error),
+              data: (sessions) {
+                // Apply client-side skill filter
+                final filtered = _selectedSkillId == null
+                    ? sessions
+                    : sessions
+                          .where((s) => s.skillId == _selectedSkillId)
+                          .toList();
 
-                  if (filtered.isEmpty) {
-                    return _buildEmptyState(
-                      context,
-                      hasFilter: _selectedSkillId != null,
-                    );
-                  }
-                  return _buildSessionList(context, filtered);
-                },
-              ),
+                if (filtered.isEmpty) {
+                  return _buildEmptyState(
+                    context,
+                    hasFilter: _selectedSkillId != null,
+                  );
+                }
+                return _buildSessionList(context, filtered);
+              },
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -142,7 +136,7 @@ class _SessionHistoryScreenState extends ConsumerState<SessionHistoryScreen> {
         itemCount: sessions.length,
         itemBuilder: (context, index) => _SessionCard(
           session: sessions[index],
-          onTap: () => context.go('/sessions/${sessions[index].sessionId}'),
+          onTap: () => context.push('/sessions/${sessions[index].sessionId}'),
         ),
       ),
     );

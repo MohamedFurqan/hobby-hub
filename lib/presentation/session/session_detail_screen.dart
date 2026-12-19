@@ -2,9 +2,11 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:hobby_hub/core/providers/resource_providers.dart';
 import 'package:hobby_hub/core/providers/session_providers.dart';
 import 'package:hobby_hub/domain/session/session_model.dart';
 import 'package:hobby_hub/domain/session/session_result.dart';
+import 'package:hobby_hub/presentation/resource/resource_list_screen.dart';
 import 'package:intl/intl.dart';
 
 class SessionDetailScreen extends ConsumerWidget {
@@ -16,44 +18,29 @@ class SessionDetailScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final sessionAsync = ref.watch(sessionDetailProvider(sessionId));
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Session Details'),
-        actions: [
-          if (sessionAsync.hasValue && sessionAsync.value is SessionSuccess)
-            IconButton(
-              icon: const Icon(Icons.edit),
-              tooltip: 'Edit',
-              onPressed: () => context.go('/sessions/$sessionId/edit'),
-            ),
-          if (sessionAsync.hasValue && sessionAsync.value is SessionSuccess)
-            IconButton(
-              icon: const Icon(Icons.delete_outline),
-              tooltip: 'Delete',
-              onPressed: () => _confirmDelete(context, ref),
-            ),
-        ],
-      ),
-      body: SafeArea(
-        child: sessionAsync.when(
-          loading: () => const Center(child: CircularProgressIndicator()),
-          error: (error, _) => _buildErrorState(context, ref, error),
-          data: (result) {
-            if (result is SessionFailure) {
-              return _buildFailureState(context, result.message);
-            }
-            final session = (result as SessionSuccess).session;
-            if (session == null) {
-              return _buildFailureState(context, 'Session not found.');
-            }
-            return _buildContent(context, session);
-          },
-        ),
+    return SafeArea(
+      child: sessionAsync.when(
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (error, _) => _buildErrorState(context, ref, error),
+        data: (result) {
+          if (result is SessionFailure) {
+            return _buildFailureState(context, result.message);
+          }
+          final session = (result as SessionSuccess).session;
+          if (session == null) {
+            return _buildFailureState(context, 'Session not found.');
+          }
+          return _buildContent(context, ref, session);
+        },
       ),
     );
   }
 
-  Widget _buildContent(BuildContext context, SessionModel session) {
+  Widget _buildContent(
+    BuildContext context,
+    WidgetRef ref,
+    SessionModel session,
+  ) {
     final dateFormat = DateFormat('MMM d, yyyy');
     final formattedDate = dateFormat.format(session.sessionDate);
 
@@ -132,6 +119,12 @@ class SessionDetailScreen extends ConsumerWidget {
             const SizedBox(height: 24),
           ],
 
+          // Resources section (Module 08)
+          const Divider(),
+          const SizedBox(height: 16),
+          _buildResourcesSection(context, ref, session.sessionId ?? sessionId),
+          const SizedBox(height: 24),
+
           // Timestamps
           const Divider(),
           const SizedBox(height: 8),
@@ -151,8 +144,72 @@ class SessionDetailScreen extends ConsumerWidget {
               ).textTheme.bodySmall?.copyWith(color: Colors.grey),
             ),
           ],
+
+          // Action buttons
+          const SizedBox(height: 24),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: () => context.push('/sessions/$sessionId/edit'),
+                  icon: const Icon(Icons.edit_outlined),
+                  label: const Text('Edit'),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: () => _confirmDelete(context, ref),
+                  icon: const Icon(Icons.delete_outline),
+                  label: const Text('Delete'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: Theme.of(context).colorScheme.error,
+                  ),
+                ),
+              ),
+            ],
+          ),
         ],
       ),
+    );
+  }
+
+  /// Resources linked to this session.
+  Widget _buildResourcesSection(
+    BuildContext context,
+    WidgetRef ref,
+    String sessionId,
+  ) {
+    final resources = ref.watch(resourcesForSessionProvider(sessionId));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Resources used',
+          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.w600,
+            color: Theme.of(context).colorScheme.primary,
+          ),
+        ),
+        const SizedBox(height: 8),
+        if (resources.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Text(
+              'No resources linked to this session.',
+              style: Theme.of(
+                context,
+              ).textTheme.bodyMedium?.copyWith(color: Colors.grey.shade600),
+            ),
+          )
+        else
+          ...resources.map(
+            (resource) => ResourceCard(
+              resource: resource,
+              onTap: () => context.push('/resources/${resource.resourceId}'),
+            ),
+          ),
+      ],
     );
   }
 
@@ -162,7 +219,8 @@ class SessionDetailScreen extends ConsumerWidget {
       builder: (ctx) => AlertDialog(
         title: const Text('Delete Session'),
         content: const Text(
-          'Are you sure you want to delete this session? This action cannot be undone.',
+          'Are you sure you want to delete this session? This action cannot be undone. '
+          'Any resources linked to this session will remain but become unlinked.',
         ),
         actions: [
           TextButton(

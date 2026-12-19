@@ -47,9 +47,37 @@ class ResourceRepository {
   }
 
   /// Get a single resource by ID.
+  ///
+  /// Uses [Source.cache] so this never blocks on the network — offline it
+  /// returns the cached document if available. Falls back to a server fetch
+  /// when the cache has no copy (online only).
   Future<ResourceResult> getResource(String resourceId) async {
     try {
-      final doc = await _resourcesCollection.doc(resourceId).get();
+      // Try cache first (offline-safe)
+      DocumentSnapshot<Map<String, dynamic>>? doc;
+      try {
+        doc = await _resourcesCollection
+            .doc(resourceId)
+            .get(const GetOptions(source: Source.cache));
+      } catch (_) {
+        doc = null;
+      }
+
+      // If cache missed (or threw), try server (will fail fast if offline)
+      if (doc == null || !doc.exists) {
+        try {
+          doc = await _resourcesCollection
+              .doc(resourceId)
+              .get()
+              .timeout(const Duration(seconds: 5));
+        } catch (_) {
+          // Server fetch failed too — if we had a cached doc use it, else fail
+          if (doc == null || !doc.exists) {
+            return const ResourceFailure('Resource not found.');
+          }
+        }
+      }
+
       if (!doc.exists) {
         return const ResourceFailure('Resource not found.');
       }
@@ -72,6 +100,8 @@ class ResourceRepository {
 
   /// Validate that a skill belongs to the current user.
   /// Returns the skill name if valid, or null if invalid/deleted.
+  ///
+  /// Uses [Source.cache] so the check never blocks on the network.
   Future<String?> _validateSkillOwnership(String skillId) async {
     try {
       final doc = await _firestore
@@ -79,7 +109,8 @@ class ResourceRepository {
           .doc(_currentUid)
           .collection('skills')
           .doc(skillId)
-          .get();
+          .get(const GetOptions(source: Source.cache))
+          .timeout(const Duration(seconds: 2));
       if (!doc.exists) return null;
       return doc.data()?['name'] as String?;
     } catch (_) {
@@ -89,6 +120,8 @@ class ResourceRepository {
 
   /// Validate that a session belongs to the current user AND matches the skill.
   /// Returns the session title if valid, or null if invalid/deleted/mismatched.
+  ///
+  /// Uses [Source.cache] so the check never blocks on the network.
   Future<String?> _validateSessionOwnership(
     String sessionId,
     String expectedSkillId,
@@ -99,7 +132,8 @@ class ResourceRepository {
           .doc(_currentUid)
           .collection('sessions')
           .doc(sessionId)
-          .get();
+          .get(const GetOptions(source: Source.cache))
+          .timeout(const Duration(seconds: 2));
       if (!doc.exists) return null;
       final data = doc.data();
       if (data == null) return null;
@@ -140,7 +174,10 @@ class ResourceRepository {
         sessionTitle: sessionTitle,
       );
 
-      final docRef = await _resourcesCollection.add({
+      // Generate the document ID client-side so the write can be queued
+      // immediately when offline (collection.add() waits for the server).
+      final docRef = _resourcesCollection.doc();
+      await docRef.set({
         ...validated.toJson(),
         'createdAt': FieldValue.serverTimestamp(),
         'updatedAt': FieldValue.serverTimestamp(),
@@ -193,8 +230,10 @@ class ResourceRepository {
         'updatedAt': FieldValue.serverTimestamp(),
       });
 
-      // Fetch updated resource to return fresh data with server timestamp
-      return await getResource(resourceId);
+      // Return the updated model directly — avoid a get() that could block
+      // offline. The caller has the latest values in `validated`.
+      final updated = validated.copyWith(resourceId: resourceId);
+      return ResourceSuccess(resource: updated);
     } on FirebaseException catch (e) {
       return ResourceFailure(_mapFirestoreError(e));
     } catch (_) {

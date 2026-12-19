@@ -55,7 +55,28 @@ class SessionRepository {
   /// Get a single session by ID.
   Future<SessionResult> getSession(String sessionId) async {
     try {
-      final doc = await _sessionsCollection.doc(sessionId).get();
+      DocumentSnapshot<Map<String, dynamic>>? doc;
+      try {
+        doc = await _sessionsCollection
+            .doc(sessionId)
+            .get(const GetOptions(source: Source.cache));
+      } catch (_) {
+        doc = null;
+      }
+
+      if (doc == null || !doc.exists) {
+        try {
+          doc = await _sessionsCollection
+              .doc(sessionId)
+              .get()
+              .timeout(const Duration(seconds: 5));
+        } catch (_) {
+          if (doc == null || !doc.exists) {
+            return const SessionFailure('Session not found.');
+          }
+        }
+      }
+
       if (!doc.exists) {
         return const SessionFailure('Session not found.');
       }
@@ -75,7 +96,6 @@ class SessionRepository {
   }
 
   /// Validate that a skill belongs to the current user.
-  /// Returns the skill name if valid, or null if invalid/deleted.
   Future<String?> _validateSkillOwnership(String skillId) async {
     try {
       final doc = await _firestore
@@ -83,7 +103,8 @@ class SessionRepository {
           .doc(_currentUid)
           .collection('skills')
           .doc(skillId)
-          .get();
+          .get(const GetOptions(source: Source.cache))
+          .timeout(const Duration(seconds: 2));
       if (!doc.exists) return null;
       return doc.data()?['name'] as String?;
     } catch (_) {
@@ -105,7 +126,9 @@ class SessionRepository {
       // Use validated skill name (ensures consistency)
       final validatedSession = session.copyWith(skillName: skillName);
 
-      final docRef = await _sessionsCollection.add({
+      // Generate the document ID client-side so the write can be queued
+      final docRef = _sessionsCollection.doc();
+      await docRef.set({
         ...validatedSession.toJson(),
         'createdAt': FieldValue.serverTimestamp(),
         'updatedAt': FieldValue.serverTimestamp(),
@@ -130,11 +153,7 @@ class SessionRepository {
   ) async {
     try {
       // If skill changed, validate new skill ownership
-      if (session.skillId != session.skillId) {
-        // Note: This check compares against the ORIGINAL session's skillId
-        // Caller should pass original skillId separately if needed
-        // For simplicity, we always validate the provided skillId
-      }
+      if (session.skillId != session.skillId) {}
 
       final skillName = await _validateSkillOwnership(session.skillId);
       if (skillName == null) {
@@ -150,8 +169,9 @@ class SessionRepository {
         'updatedAt': FieldValue.serverTimestamp(),
       });
 
-      // Fetch updated session to return fresh data with server timestamp
-      return await getSession(sessionId);
+      // Return the validated model directly — avoid a get() that could hang offline.
+      final updated = validatedSession.copyWith(sessionId: sessionId);
+      return SessionSuccess(session: updated);
     } on FirebaseException catch (e) {
       return SessionFailure(_mapFirestoreError(e));
     } catch (_) {

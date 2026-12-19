@@ -42,7 +42,30 @@ class SkillRepository {
   /// Get a single skill by ID.
   Future<SkillResult> getSkill(String skillId) async {
     try {
-      final doc = await _skillsCollection.doc(skillId).get();
+      // Try cache first (offline-safe)
+      DocumentSnapshot<Map<String, dynamic>>? doc;
+      try {
+        doc = await _skillsCollection
+            .doc(skillId)
+            .get(const GetOptions(source: Source.cache));
+      } catch (_) {
+        doc = null;
+      }
+
+      // If cache missed, try server with a timeout
+      if (doc == null || !doc.exists) {
+        try {
+          doc = await _skillsCollection
+              .doc(skillId)
+              .get()
+              .timeout(const Duration(seconds: 5));
+        } catch (_) {
+          if (doc == null || !doc.exists) {
+            return const SkillFailure('Skill not found.');
+          }
+        }
+      }
+
       if (!doc.exists) {
         return const SkillFailure('Skill not found.');
       }
@@ -62,21 +85,21 @@ class SkillRepository {
   }
 
   /// Check if a skill with the given name already exists for current user.
-  /// Excludes [excludeSkillId] to allow same-name check during edits.
   Future<bool> hasDuplicateName(String name, {String? excludeSkillId}) async {
     try {
-      var query = _skillsCollection
+      final query = _skillsCollection
           .where('name', isEqualTo: name.trim())
           .limit(1);
-      final snapshot = await query.get();
+      final snapshot = await query
+          .get(const GetOptions(source: Source.cache))
+          .timeout(const Duration(seconds: 2));
       if (snapshot.docs.isEmpty) return false;
-      // If editing, exclude the current skill from duplicate check
       if (excludeSkillId != null && snapshot.docs.first.id == excludeSkillId) {
         return false;
       }
       return true;
     } catch (_) {
-      return false; // Fail open: allow operation, let server enforce uniqueness if needed
+      return false; // Fail open: allow operation offline
     }
   }
 
@@ -89,7 +112,9 @@ class SkillRepository {
         return const SkillFailure('You already have a skill with this name.');
       }
 
-      final docRef = await _skillsCollection.add({
+      // Generate the document ID client-side so the write can be queued
+      final docRef = _skillsCollection.doc();
+      await docRef.set({
         ...skill.toJson(),
         'createdAt': FieldValue.serverTimestamp(),
         'updatedAt': FieldValue.serverTimestamp(),
@@ -124,8 +149,9 @@ class SkillRepository {
         'updatedAt': FieldValue.serverTimestamp(),
       });
 
-      // Fetch updated skill to return fresh data with server timestamp
-      return await getSkill(skillId);
+      // Return the validated model directly — avoid a get() that could hang offline.
+      final updated = skill.copyWith(skillId: skillId);
+      return SkillSuccess(skill: updated);
     } on FirebaseException catch (e) {
       return SkillFailure(_mapFirestoreError(e));
     } catch (_) {

@@ -29,26 +29,23 @@ class _DiscoveryScreenState extends ConsumerState<DiscoveryScreen> {
     final filters = ref.watch(discoveryFilterNotifierProvider);
     final resultsAsync = ref.watch(discoveryResultsProvider);
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Discover Skills')),
-      body: SafeArea(
-        child: Column(
-          children: [
-            // Search and filter section
-            _buildFilterSection(context, filters),
+    return SafeArea(
+      child: Column(
+        children: [
+          // Search and filter section
+          _buildFilterSection(context, filters),
 
-            // Results section
-            Expanded(
-              child: resultsAsync.when(
-                loading: () => const Center(child: CircularProgressIndicator()),
-                error: (error, _) => _buildErrorState(context, error),
-                data: (skills) => skills.isEmpty
-                    ? _buildEmptyState(context, filters)
-                    : _buildSkillList(context, skills),
-              ),
+          // Results section
+          Expanded(
+            child: resultsAsync.when(
+              loading: () => const Center(child: CircularProgressIndicator()),
+              error: (error, _) => _buildErrorState(context, error),
+              data: (skills) => skills.isEmpty
+                  ? _buildEmptyState(context, filters)
+                  : _buildSkillList(context, skills),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -206,7 +203,8 @@ class _DiscoveryScreenState extends ConsumerState<DiscoveryScreen> {
           discovered: skills[index],
           onTap: () {
             final skill = skills[index].skill;
-            context.go('/discovery/${skill.userId}/${skill.skillId}');
+            // push (not go) so Discovery keeps its search/filter state on back
+            context.push('/discovery/${skill.userId}/${skill.skillId}');
           },
         ),
       ),
@@ -345,10 +343,14 @@ class _DiscoverySkillCard extends StatelessWidget {
                     // Category + proficiency
                     Row(
                       children: [
-                        Text(
-                          discovered.skill.category.displayName,
-                          style: Theme.of(context).textTheme.bodySmall
-                              ?.copyWith(color: Colors.grey.shade600),
+                        Flexible(
+                          child: Text(
+                            discovered.skill.category.displayName,
+                            style: Theme.of(context).textTheme.bodySmall
+                                ?.copyWith(color: Colors.grey.shade600),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
                         const SizedBox(width: 8),
                         _ProficiencyDots(
@@ -356,9 +358,9 @@ class _DiscoverySkillCard extends StatelessWidget {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 6),
 
-                    // Owner name + location
+                    // Owner name (line 1)
                     Row(
                       children: [
                         Icon(
@@ -376,16 +378,22 @@ class _DiscoverySkillCard extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
-                        if (discovered.ownerLocation != null &&
-                            discovered.ownerLocation!.isNotEmpty) ...[
-                          const SizedBox(width: 8),
+                      ],
+                    ),
+
+                    // Owner location (line 2, optional)
+                    if (discovered.ownerLocation != null &&
+                        discovered.ownerLocation!.isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Row(
+                        children: [
                           Icon(
                             Icons.location_on_outlined,
                             size: 14,
                             color: Colors.grey.shade500,
                           ),
-                          const SizedBox(width: 2),
-                          Flexible(
+                          const SizedBox(width: 4),
+                          Expanded(
                             child: Text(
                               discovered.ownerLocation!,
                               style: Theme.of(context).textTheme.bodySmall
@@ -395,8 +403,8 @@ class _DiscoverySkillCard extends StatelessWidget {
                             ),
                           ),
                         ],
-                      ],
-                    ),
+                      ),
+                    ],
 
                     // Description preview
                     if (discovered.skill.description != null &&

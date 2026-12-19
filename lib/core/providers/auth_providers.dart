@@ -7,6 +7,7 @@ import 'package:hobby_hub/data/auth/auth_repository.dart';
 import 'package:hobby_hub/domain/auth/auth_result.dart';
 import 'package:hobby_hub/presentation/auth/login_screen.dart';
 import 'package:hobby_hub/presentation/auth/register_screen.dart';
+import 'package:hobby_hub/presentation/dashboard/home_dashboard_screen.dart';
 import 'package:hobby_hub/presentation/discovery/discovery_detail_screen.dart';
 import 'package:hobby_hub/presentation/discovery/discovery_screen.dart';
 import 'package:hobby_hub/presentation/resource/add_resource_screen.dart';
@@ -144,30 +145,27 @@ GoRouter appRouter(Ref ref) {
     initialLocation: '/login',
     refreshListenable: refreshStream,
     redirect: (context, state) async {
-      final isLoggedIn = ref.read(authStateProvider).valueOrNull != null;
       final path = state.matchedLocation;
       final isAuthRoute = path == '/login' || path == '/register';
 
-      if (!isLoggedIn) return isAuthRoute ? null : '/login';
-
       if (isAuthRoute) {
         final hasProfile = await ref.read(hasProfileProvider.future);
-        return hasProfile ? '/view-profile' : '/create-profile';
+        return hasProfile ? '/home' : '/create-profile';
       }
 
       if (path == '/create-profile') {
         final hasProfile = await ref.read(hasProfileProvider.future);
-        return hasProfile ? '/view-profile' : null;
+        return hasProfile ? '/home' : null;
       }
 
       return null; // All other routes accessible to authenticated users
     },
     routes: [
-      // Authentication routes (no sync indicator)
+      // Auth routes (no shell, no sync indicator)
       GoRoute(path: '/login', builder: (_, __) => const LoginScreen()),
       GoRoute(path: '/register', builder: (_, __) => const RegisterScreen()),
 
-      // Profile routes (with sync indicator)
+      // Create-profile (outside shell — onboarding step before tabs exist)
       GoRoute(
         path: '/create-profile',
         builder: (_, __) => const _AuthenticatedScaffold(
@@ -175,27 +173,74 @@ GoRouter appRouter(Ref ref) {
           child: CreateProfileScreen(),
         ),
       ),
-      GoRoute(
-        path: '/view-profile',
-        builder: (_, __) => const _AuthenticatedScaffold(
-          title: 'My Profile',
-          child: ViewProfileScreen(),
-        ),
+
+      // Main tabs wrapped in bottom navigation shell
+      ShellRoute(
+        builder: (context, state, child) => _MainShell(child: child),
+        routes: [
+          GoRoute(
+            path: '/home',
+            builder: (_, __) => const _AuthenticatedScaffold(
+              title: 'HobbyHub',
+              child: HomeDashboardScreen(),
+            ),
+          ),
+          GoRoute(
+            path: '/view-profile',
+            builder: (_, __) => const _AuthenticatedScaffold(
+              title: 'My Profile',
+              child: ViewProfileScreen(),
+            ),
+          ),
+          GoRoute(
+            path: '/edit-profile',
+            builder: (_, __) => const _AuthenticatedScaffold(
+              title: 'Edit Profile',
+              child: EditProfileScreen(),
+            ),
+          ),
+          GoRoute(
+            path: '/discovery',
+            builder: (_, __) => const _AuthenticatedScaffold(
+              title: 'Discover Skills',
+              child: DiscoveryScreen(),
+            ),
+          ),
+          GoRoute(
+            path: '/skills',
+            builder: (context, state) => _AuthenticatedScaffold(
+              title: 'My Skills',
+              floatingActionButton: FloatingActionButton.extended(
+                onPressed: () => context.push('/skills/add'),
+                icon: const Icon(Icons.add),
+                label: const Text('Add Skill'),
+              ),
+              child: const SkillListScreen(),
+            ),
+          ),
+          GoRoute(
+            path: '/sessions',
+            builder: (context, state) => _AuthenticatedScaffold(
+              title: 'Session History',
+              floatingActionButton: FloatingActionButton.extended(
+                onPressed: () => context.push('/sessions/add'),
+                icon: const Icon(Icons.add),
+                label: const Text('Log Session'),
+              ),
+              child: const SessionHistoryScreen(),
+            ),
+          ),
+        ],
       ),
+
+      // Detail / add / edit routes (outside shell — full-screen, no bottom nav)
       GoRoute(
-        path: '/edit-profile',
+        path:
+            '/edit-profile', // ← if you had this inside the shell, remove from shell and keep here
+        // NOTE: see warning below
         builder: (_, __) => const _AuthenticatedScaffold(
           title: 'Edit Profile',
           child: EditProfileScreen(),
-        ),
-      ),
-
-      // Discovery routes (with sync indicator)
-      GoRoute(
-        path: '/discovery',
-        builder: (_, __) => const _AuthenticatedScaffold(
-          title: 'Discover Skills',
-          child: DiscoveryScreen(),
         ),
       ),
       GoRoute(
@@ -206,20 +251,6 @@ GoRouter appRouter(Ref ref) {
             userId: state.pathParameters['userId']!,
             skillId: state.pathParameters['skillId']!,
           ),
-        ),
-      ),
-
-      // Skill routes (with sync indicator)
-      GoRoute(
-        path: '/skills',
-        builder: (context, state) => _AuthenticatedScaffold(
-          title: 'My Skills',
-          floatingActionButton: FloatingActionButton.extended(
-            onPressed: () => context.push('/skills/add'),
-            icon: const Icon(Icons.add),
-            label: const Text('Add Skill'),
-          ),
-          child: const SkillListScreen(),
         ),
       ),
       GoRoute(
@@ -243,58 +274,6 @@ GoRouter appRouter(Ref ref) {
           child: EditSkillScreen(skillId: state.pathParameters['id']!),
         ),
       ),
-
-      // Resource routes
-      GoRoute(
-        path: '/resources',
-        builder: (context, state) => _AuthenticatedScaffold(
-          title: 'My Resources',
-          floatingActionButton: FloatingActionButton.extended(
-            onPressed: () => context.push('/resources/add'),
-            icon: const Icon(Icons.add),
-            label: const Text('Add Resource'),
-          ),
-          child: const ResourceListScreen(),
-        ),
-      ),
-
-      GoRoute(
-        path: '/resources/add',
-        builder: (_, __) => const _AuthenticatedScaffold(
-          title: 'Add Resource',
-          child: AddResourceScreen(),
-        ),
-      ),
-
-      GoRoute(
-        path: '/resources/:id',
-        builder: (_, state) => _AuthenticatedScaffold(
-          title: 'Resource Details',
-          child: ResourceDetailScreen(resourceId: state.pathParameters['id']!),
-        ),
-      ),
-
-      GoRoute(
-        path: '/resources/:id/edit',
-        builder: (_, state) => _AuthenticatedScaffold(
-          title: 'Edit Resource',
-          child: EditResourceScreen(resourceId: state.pathParameters['id']!),
-        ),
-      ),
-
-      // Session routes
-      GoRoute(
-        path: '/sessions',
-        builder: (context, state) => _AuthenticatedScaffold(
-          title: 'Session History',
-          floatingActionButton: FloatingActionButton.extended(
-            onPressed: () => context.go('/sessions/add'),
-            icon: const Icon(Icons.add),
-            label: const Text('Log Session'),
-          ),
-          child: const SessionHistoryScreen(),
-        ),
-      ),
       GoRoute(
         path: '/sessions/add',
         builder: (_, __) => const _AuthenticatedScaffold(
@@ -314,6 +293,40 @@ GoRouter appRouter(Ref ref) {
         builder: (_, state) => _AuthenticatedScaffold(
           title: 'Edit Session',
           child: EditSessionScreen(sessionId: state.pathParameters['id']!),
+        ),
+      ),
+      // Resource routes (from Module 08 — keep as-is, outside the shell)
+      GoRoute(
+        path: '/resources',
+        builder: (context, state) => _AuthenticatedScaffold(
+          title: 'My Resources',
+          floatingActionButton: FloatingActionButton.extended(
+            onPressed: () => context.push('/resources/add'),
+            icon: const Icon(Icons.add),
+            label: const Text('Add Resource'),
+          ),
+          child: const ResourceListScreen(),
+        ),
+      ),
+      GoRoute(
+        path: '/resources/add',
+        builder: (_, __) => const _AuthenticatedScaffold(
+          title: 'Add Resource',
+          child: AddResourceScreen(),
+        ),
+      ),
+      GoRoute(
+        path: '/resources/:id',
+        builder: (_, state) => _AuthenticatedScaffold(
+          title: 'Resource Details',
+          child: ResourceDetailScreen(resourceId: state.pathParameters['id']!),
+        ),
+      ),
+      GoRoute(
+        path: '/resources/:id/edit',
+        builder: (_, state) => _AuthenticatedScaffold(
+          title: 'Edit Resource',
+          child: EditResourceScreen(resourceId: state.pathParameters['id']!),
         ),
       ),
     ],
@@ -341,6 +354,88 @@ class _AuthenticatedScaffold extends StatelessWidget {
       ),
       floatingActionButton: floatingActionButton,
       body: child, // No SafeArea wrapper - screens handle their own
+    );
+  }
+}
+
+/// Bottom navigation shell for the main app tabs.
+/// Returns a Scaffold with only a NavigationBar — no AppBar.
+/// The AppBar comes from the inner _AuthenticatedScaffold per route,
+/// preserving the Module 07 "no double AppBar" fix.
+class _MainShell extends StatelessWidget {
+  final Widget child;
+
+  const _MainShell({required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    final location = GoRouterState.of(context).matchedLocation;
+
+    int index;
+    if (location.startsWith('/skills')) {
+      index = 1;
+    } else if (location.startsWith('/sessions')) {
+      index = 2;
+    } else if (location.startsWith('/discovery')) {
+      index = 3;
+    } else if (location.startsWith('/view-profile') ||
+        location.startsWith('/edit-profile')) {
+      index = 4;
+    } else {
+      index = 0; // /home
+    }
+
+    return Scaffold(
+      body: child,
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: index,
+        onDestinationSelected: (i) {
+          switch (i) {
+            case 0:
+              context.go('/home');
+              break;
+            case 1:
+              context.go('/skills');
+              break;
+            case 2:
+              context.go('/sessions');
+              break;
+            case 3:
+              context.go('/discovery');
+              break;
+            case 4:
+              context.go('/view-profile');
+              break;
+          }
+        },
+        destinations: const [
+          NavigationDestination(
+            icon: Icon(Icons.home_outlined),
+            selectedIcon: Icon(Icons.home),
+            label: 'Home',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.psychology_outlined),
+            selectedIcon: Icon(Icons.psychology),
+            label: 'Skills',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.event_note_outlined),
+            selectedIcon: Icon(Icons.event_note),
+            label: 'Sessions',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.explore_outlined),
+            selectedIcon: Icon(Icons.explore),
+            label: 'Discover',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.person_outline),
+            selectedIcon: Icon(Icons.person),
+            label: 'Profile',
+          ),
+        ],
+      ),
     );
   }
 }

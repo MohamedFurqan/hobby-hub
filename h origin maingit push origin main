@@ -1,0 +1,15 @@
+[33mddf8bea[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m)[m fix discovery card navigation and overflow
+[33m141a2e4[m fix duplicate _ProficiencyDots class declaration
+[33m45496d0[m add debug logging to discovery profile reads
+[33m5e82edc[m[33m ([m[1;31morigin/main[m[33m)[m document dashboard, custom components, and offline fixes
+[33m86e440a[m use returned delete results in detail screens
+[33m22dfb2b[m return delete results from notifiers to avoid stale state reads
+[33m9229bee[m fix offline create/edit by using Source.cache and doc().set()
+[33m2b616ea[m redesign profile screen with card layout and trimmed actions
+[33m9928ad4[m add QuickActionsRow and QuickActionButton widgets
+[33m6fa4804[m add custom SessionActivityTimeline with painted connector line
+[33m5b11129[m add custom SkillProficiencyVisualizer with CustomPainter bar
+[33m2287cee[m add ShellRoute bottom navigation shell and /home landing route
+[33m1d4a4b3[m add HomeDashboardScreen with header and summary cards
+[33me6da38f[m add personalised DashboardHeader with greeting and avatar
+[33mf4bd019[m add reusable DashboardSummaryCard widget

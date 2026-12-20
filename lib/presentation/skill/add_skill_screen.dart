@@ -98,96 +98,91 @@ class _AddSkillScreenState extends ConsumerState<AddSkillScreen> {
       }
     });
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Add Skill')),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // Skill name (required)
-              AppTextField(
-                controller: _nameController,
-                label: 'Skill Name *',
-                hint: 'e.g., Guitar, Photography, Cooking',
-                errorText: _nameError,
-                onChanged: (_) => setState(() => _nameError = null),
-              ),
-              const SizedBox(height: 16),
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Skill name (required)
+            AppTextField(
+              controller: _nameController,
+              label: 'Skill Name *',
+              hint: 'e.g., Guitar, Photography, Cooking',
+              errorText: _nameError,
+              onChanged: (_) => setState(() => _nameError = null),
+            ),
+            const SizedBox(height: 16),
 
-              // Category dropdown (required)
-              DropdownButtonFormField<SkillCategory>(
-                initialValue: _selectedCategory,
-                decoration: const InputDecoration(labelText: 'Category *'),
-                items: SkillCategory.values.map((cat) {
-                  return DropdownMenuItem(
-                    value: cat,
-                    child: Text(cat.displayName),
-                  );
-                }).toList(),
-                onChanged: isLoading
-                    ? null
-                    : (value) => setState(() => _selectedCategory = value),
-              ),
-              const SizedBox(height: 16),
+            // Category dropdown (required)
+            DropdownButtonFormField<SkillCategory>(
+              initialValue: _selectedCategory,
+              decoration: const InputDecoration(labelText: 'Category *'),
+              items: SkillCategory.values.map((cat) {
+                return DropdownMenuItem(
+                  value: cat,
+                  child: Text(cat.displayName),
+                );
+              }).toList(),
+              onChanged: isLoading
+                  ? null
+                  : (value) => setState(() => _selectedCategory = value),
+            ),
+            const SizedBox(height: 16),
 
-              // Proficiency dropdown
-              DropdownButtonFormField<int>(
-                initialValue: _selectedProficiency,
-                decoration: const InputDecoration(
-                  labelText: 'Proficiency Level',
-                ),
-                items: const [
-                  DropdownMenuItem(value: 1, child: Text('1 - Beginner')),
-                  DropdownMenuItem(value: 2, child: Text('2 - Elementary')),
-                  DropdownMenuItem(value: 3, child: Text('3 - Intermediate')),
-                  DropdownMenuItem(value: 4, child: Text('4 - Advanced')),
-                  DropdownMenuItem(value: 5, child: Text('5 - Expert')),
-                ],
-                onChanged: isLoading
-                    ? null
-                    : (value) {
-                        if (value != null) {
-                          setState(() => _selectedProficiency = value);
-                        }
-                      },
-              ),
-              const SizedBox(height: 16),
+            // Proficiency dropdown
+            DropdownButtonFormField<int>(
+              initialValue: _selectedProficiency,
+              decoration: const InputDecoration(labelText: 'Proficiency Level'),
+              items: const [
+                DropdownMenuItem(value: 1, child: Text('1 - Beginner')),
+                DropdownMenuItem(value: 2, child: Text('2 - Elementary')),
+                DropdownMenuItem(value: 3, child: Text('3 - Intermediate')),
+                DropdownMenuItem(value: 4, child: Text('4 - Advanced')),
+                DropdownMenuItem(value: 5, child: Text('5 - Expert')),
+              ],
+              onChanged: isLoading
+                  ? null
+                  : (value) {
+                      if (value != null) {
+                        setState(() => _selectedProficiency = value);
+                      }
+                    },
+            ),
+            const SizedBox(height: 16),
 
-              // Description
-              TextField(
-                controller: _descriptionController,
-                decoration: const InputDecoration(
-                  labelText: 'Description',
-                  hintText: 'Tell us more about this skill (optional)',
-                  alignLabelWithHint: true,
-                ),
-                maxLines: 3,
-                minLines: 2,
-                enabled: !isLoading,
+            // Description
+            TextField(
+              controller: _descriptionController,
+              decoration: const InputDecoration(
+                labelText: 'Description',
+                hintText: 'Tell us more about this skill (optional)',
+                alignLabelWithHint: true,
               ),
-              const SizedBox(height: 32),
+              maxLines: 3,
+              minLines: 2,
+              enabled: !isLoading,
+            ),
+            const SizedBox(height: 32),
 
-              SwitchListTile(
-                title: const Text('Make Discoverable'),
-                subtitle: const Text('Allow others to find this skill'),
-                value: _isDiscoverable,
-                onChanged: isLoading
-                    ? null
-                    : (value) => setState(() => _isDiscoverable = value),
-                contentPadding: EdgeInsets.zero,
-              ),
-              const SizedBox(height: 16),
+            SwitchListTile(
+              title: const Text('Make Discoverable'),
+              subtitle: const Text('Allow others to find this skill'),
+              value: _isDiscoverable,
+              onChanged: isLoading
+                  ? null
+                  : (value) => setState(() => _isDiscoverable = value),
+              contentPadding: EdgeInsets.zero,
+            ),
+            const SizedBox(height: 16),
 
-              // Save button
-              AppButton(
-                text: 'Add Skill',
-                isLoading: isLoading,
-                onPressed: isLoading ? null : _handleSave,
-              ),
-            ],
-          ),
+            // Save button
+            AppButton(
+              text: 'Add Skill',
+              isLoading: isLoading,
+              onPressed: isLoading ? null : _handleSave,
+            ),
+          ],
         ),
       ),
     );

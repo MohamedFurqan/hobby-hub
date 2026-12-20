@@ -16,44 +16,43 @@ class ViewProfileScreen extends ConsumerStatefulWidget {
 
 class _ViewProfileScreenState extends ConsumerState<ViewProfileScreen> {
   Future<void> _handleLogout() async {
-    // Trigger logout (will attempt flush first)
-    await ref.read(logoutNotifierProvider.notifier).logout();
+    final success = await ref.read(logoutNotifierProvider.notifier).logout();
     if (!mounted) return;
-
-    // Check result
-    final logoutState = ref.read(logoutNotifierProvider);
-
-    if (logoutState.hasError) {
-      // Show confirmation dialog for force logout
-      final confirmed = await showDialog<bool>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          title: const Text('Unsaved Changes'),
-          content: Text(logoutState.error.toString()),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Cancel'),
-            ),
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              style: TextButton.styleFrom(
-                foregroundColor: Theme.of(ctx).colorScheme.error,
-              ),
-              child: const Text('Log Out Anyway'),
-            ),
-          ],
-        ),
-      );
-
-      if (confirmed == true && mounted) {
-        await ref.read(logoutNotifierProvider.notifier).forceLogout();
-      } else {
-        // User cancelled - reset error state
-        ref.invalidate(logoutNotifierProvider);
-      }
+    if (success) {
+      // Router redirect handles navigation to /login
+      return;
     }
-    // On success, router redirect handles navigation to /login automatically
+
+    // Failure — show dialog with force-logout option
+    final logoutState = ref.read(logoutNotifierProvider);
+    final message = logoutState.hasError
+        ? logoutState.error.toString()
+        : 'Logout failed. Please try again.';
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Unsaved Changes'),
+        content: Text(message),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: TextButton.styleFrom(
+              foregroundColor: Theme.of(ctx).colorScheme.error,
+            ),
+            child: const Text('Log Out Anyway'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true && mounted) {
+      await ref.read(logoutNotifierProvider.notifier).logout(force: true);
+    }
   }
 
   @override

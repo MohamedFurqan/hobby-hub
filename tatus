@@ -1,0 +1,20 @@
+[33m1364a61[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m)[m remove unused isProtectedRoute variable
+[33m6487f31[m document resources feature, offline behaviour and known limitations
+[33m07eb5fc[m add resource routes and post-login landing on skills screen
+[33mf9ba517[m show linked resources on skill and session detail screens
+[33m998a5db[m add Resource Detail screen with open-link, edit, delete
+[33m7f46a3e[m add Edit Resource screen with pre-fill and dangling-skill handling
+[33m2c02551[m add Add Resource form with validation
+[33mad33dc8[m add My Resources, My Skills, Session History entry points on profile
+[33m5e4f2bc[m add resource list screen and reusable ResourceCard widget
+[33m0ceca90[m add resource Riverpod providers (list, detail, CRUD notifiers, filtered)
+[33ma301c0c[m add url_launcher dependency
+[33mb3bfc18[m add resource repository with CRUD and ownership validation
+[33m9ecd8dc[m add resource domain model, type enum, and result type
+[33m8675d22[m[33m ([m[1;31morigin/main[m[33m)[m add Firestore rules for resources subcollection and Firebase CLI config
+[33mf72d25b[m Cleanup and analyze fixes
+[33m673664a[m fix double-Scaffold nesting causing missing FAB on skills and sessions
+[33m5933ba7[m wire logout confirmation dialog on profile screen
+[33mda462fa[m add safe logout with Firestore terminate flush, timeout and force logout
+[33m169ff12[m add SyncStatusIndicator widget with online/syncing/offline states
+[33mfab36e2[m add sync status StreamProvider, isOffline derivation and retry notifier

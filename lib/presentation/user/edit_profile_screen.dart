@@ -156,100 +156,95 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
       }
     });
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Edit Profile')),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const SizedBox(height: 24),
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.symmetric(horizontal: 24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const SizedBox(height: 24),
 
-              // Profile picture section
-              Center(
-                child: GestureDetector(
-                  onTap: isLoading ? null : _handlePickImage,
-                  child: CircleAvatar(
-                    radius: 60,
-                    backgroundColor: Theme.of(
-                      context,
-                    ).colorScheme.primaryContainer,
-                    backgroundImage: displayPhoto != null
-                        ? MemoryImage(
-                            base64Decode(displayPhoto.split(',').last),
-                          )
-                        : null,
-                    child: displayPhoto == null
-                        ? Icon(
-                            Icons.camera_alt,
-                            size: 40,
-                            color: Theme.of(
-                              context,
-                            ).colorScheme.onPrimaryContainer,
-                          )
-                        : null,
-                  ),
+            // Profile picture section
+            Center(
+              child: GestureDetector(
+                onTap: isLoading ? null : _handlePickImage,
+                child: CircleAvatar(
+                  radius: 60,
+                  backgroundColor: Theme.of(
+                    context,
+                  ).colorScheme.primaryContainer,
+                  backgroundImage: displayPhoto != null
+                      ? MemoryImage(base64Decode(displayPhoto.split(',').last))
+                      : null,
+                  child: displayPhoto == null
+                      ? Icon(
+                          Icons.camera_alt,
+                          size: 40,
+                          color: Theme.of(
+                            context,
+                          ).colorScheme.onPrimaryContainer,
+                        )
+                      : null,
                 ),
               ),
-              const SizedBox(height: 8),
+            ),
+            const SizedBox(height: 8),
 
-              // Photo action buttons
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
+            // Photo action buttons
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                TextButton(
+                  onPressed: isLoading ? null : _handlePickImage,
+                  child: const Text('Change Photo'),
+                ),
+                if (displayPhoto != null) ...[
+                  const SizedBox(width: 16),
                   TextButton(
-                    onPressed: isLoading ? null : _handlePickImage,
-                    child: const Text('Change Photo'),
-                  ),
-                  if (displayPhoto != null) ...[
-                    const SizedBox(width: 16),
-                    TextButton(
-                      onPressed: isLoading ? null : _handleRemovePhoto,
-                      style: TextButton.styleFrom(
-                        foregroundColor: Theme.of(context).colorScheme.error,
-                      ),
-                      child: const Text('Remove'),
+                    onPressed: isLoading ? null : _handleRemovePhoto,
+                    style: TextButton.styleFrom(
+                      foregroundColor: Theme.of(context).colorScheme.error,
                     ),
-                  ],
+                    child: const Text('Remove'),
+                  ),
                 ],
-              ),
-              const SizedBox(height: 24),
+              ],
+            ),
+            const SizedBox(height: 24),
 
-              // Display name (required)
-              AppTextField(
-                controller: _displayNameController,
-                label: 'Display Name *',
-                errorText: _displayNameError,
-                onChanged: (_) => setState(() => _displayNameError = null),
-              ),
-              const SizedBox(height: 16),
+            // Display name (required)
+            AppTextField(
+              controller: _displayNameController,
+              label: 'Display Name *',
+              errorText: _displayNameError,
+              onChanged: (_) => setState(() => _displayNameError = null),
+            ),
+            const SizedBox(height: 16),
 
-              // Bio (optional)
-              AppTextField(
-                controller: _bioController,
-                label: 'Bio',
-                hint: 'Tell us about your hobbies...',
-              ),
-              const SizedBox(height: 16),
+            // Bio (optional)
+            AppTextField(
+              controller: _bioController,
+              label: 'Bio',
+              hint: 'Tell us about your hobbies...',
+            ),
+            const SizedBox(height: 16),
 
-              // Location (optional)
-              AppTextField(
-                controller: _locationController,
-                label: 'Location',
-                hint: 'City or region (optional)',
-              ),
-              const SizedBox(height: 32),
+            // Location (optional)
+            AppTextField(
+              controller: _locationController,
+              label: 'Location',
+              hint: 'City or region (optional)',
+            ),
+            const SizedBox(height: 32),
 
-              // Save button
-              AppButton(
-                text: 'Save Changes',
-                isLoading: isLoading,
-                onPressed: isLoading ? null : _handleSave,
-              ),
-              const SizedBox(height: 16),
-            ],
-          ),
+            // Save button
+            AppButton(
+              text: 'Save Changes',
+              isLoading: isLoading,
+              onPressed: isLoading ? null : _handleSave,
+            ),
+            const SizedBox(height: 16),
+          ],
         ),
       ),
     );

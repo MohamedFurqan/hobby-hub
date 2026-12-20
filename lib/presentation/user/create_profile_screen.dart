@@ -121,90 +121,87 @@ class _CreateProfileScreenState extends ConsumerState<CreateProfileScreen> {
       }
     });
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Create Your Profile')),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const SizedBox(height: 24),
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.symmetric(horizontal: 24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const SizedBox(height: 24),
 
-              // Profile picture section
-              Center(
-                child: GestureDetector(
-                  onTap: isLoading ? null : _handlePickImage,
-                  child: CircleAvatar(
-                    radius: 60,
-                    backgroundColor: Theme.of(
-                      context,
-                    ).colorScheme.primaryContainer,
-                    backgroundImage: _selectedImageBase64 != null
-                        ? MemoryImage(
-                            base64Decode(_selectedImageBase64!.split(',').last),
-                          )
-                        : null,
-                    child: _selectedImageBase64 == null
-                        ? Icon(
-                            Icons.camera_alt,
-                            size: 40,
-                            color: Theme.of(
-                              context,
-                            ).colorScheme.onPrimaryContainer,
-                          )
-                        : null,
-                  ),
+            // Profile picture section
+            Center(
+              child: GestureDetector(
+                onTap: isLoading ? null : _handlePickImage,
+                child: CircleAvatar(
+                  radius: 60,
+                  backgroundColor: Theme.of(
+                    context,
+                  ).colorScheme.primaryContainer,
+                  backgroundImage: _selectedImageBase64 != null
+                      ? MemoryImage(
+                          base64Decode(_selectedImageBase64!.split(',').last),
+                        )
+                      : null,
+                  child: _selectedImageBase64 == null
+                      ? Icon(
+                          Icons.camera_alt,
+                          size: 40,
+                          color: Theme.of(
+                            context,
+                          ).colorScheme.onPrimaryContainer,
+                        )
+                      : null,
                 ),
               ),
-              const SizedBox(height: 8),
-              Center(
-                child: TextButton(
-                  onPressed: isLoading ? null : _handlePickImage,
-                  child: Text(
-                    _selectedImageBase64 != null
-                        ? 'Change Photo'
-                        : 'Add Profile Photo',
-                  ),
+            ),
+            const SizedBox(height: 8),
+            Center(
+              child: TextButton(
+                onPressed: isLoading ? null : _handlePickImage,
+                child: Text(
+                  _selectedImageBase64 != null
+                      ? 'Change Photo'
+                      : 'Add Profile Photo',
                 ),
               ),
-              const SizedBox(height: 24),
+            ),
+            const SizedBox(height: 24),
 
-              // Display name (required)
-              AppTextField(
-                controller: _displayNameController,
-                label: 'Display Name *',
-                hint: 'How should others see you?',
-                errorText: _displayNameError,
-                onChanged: (_) => setState(() => _displayNameError = null),
-              ),
-              const SizedBox(height: 16),
+            // Display name (required)
+            AppTextField(
+              controller: _displayNameController,
+              label: 'Display Name *',
+              hint: 'How should others see you?',
+              errorText: _displayNameError,
+              onChanged: (_) => setState(() => _displayNameError = null),
+            ),
+            const SizedBox(height: 16),
 
-              // Bio (optional)
-              AppTextField(
-                controller: _bioController,
-                label: 'Bio',
-                hint: 'Tell us about your hobbies...',
-              ),
-              const SizedBox(height: 16),
+            // Bio (optional)
+            AppTextField(
+              controller: _bioController,
+              label: 'Bio',
+              hint: 'Tell us about your hobbies...',
+            ),
+            const SizedBox(height: 16),
 
-              // Location (optional)
-              AppTextField(
-                controller: _locationController,
-                label: 'Location',
-                hint: 'City or region (optional)',
-              ),
-              const SizedBox(height: 32),
+            // Location (optional)
+            AppTextField(
+              controller: _locationController,
+              label: 'Location',
+              hint: 'City or region (optional)',
+            ),
+            const SizedBox(height: 32),
 
-              // Save button
-              AppButton(
-                text: 'Create Profile',
-                isLoading: isLoading,
-                onPressed: isLoading ? null : _handleSave,
-              ),
-              const SizedBox(height: 16),
-            ],
-          ),
+            // Save button
+            AppButton(
+              text: 'Create Profile',
+              isLoading: isLoading,
+              onPressed: isLoading ? null : _handleSave,
+            ),
+            const SizedBox(height: 16),
+          ],
         ),
       ),
     );

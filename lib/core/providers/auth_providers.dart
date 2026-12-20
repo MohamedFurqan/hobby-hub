@@ -93,45 +93,41 @@ class LogoutNotifier extends _$LogoutNotifier {
   AsyncValue<void> build() => const AsyncData(null);
 
   /// Logs out the current user after attempting to flush pending Firestore writes.
-  Future<void> logout({bool force = false}) async {
+  Future<bool> logout({bool force = false}) async {
     state = const AsyncLoading();
 
     try {
       if (!force) {
-        // Attempt to flush pending writes with timeout
-        final firestore = FirebaseFirestore.instance;
-        await firestore.terminate().timeout(
-          const Duration(seconds: 5),
-          onTimeout: () {
-            throw TimeoutException('Pending changes could not be synced.');
-          },
-        );
+        if (!force) {
+          final firestore = FirebaseFirestore.instance;
+          await firestore.waitForPendingWrites().timeout(
+            const Duration(seconds: 5),
+            onTimeout: () {
+              throw TimeoutException('Pending changes could not be synced.');
+            },
+          );
+        }
       }
 
-      // Sign out after successful flush or forced logout
       await ref.read(authRepositoryProvider).logout();
       state = const AsyncData(null);
+      return true;
     } on TimeoutException catch (_) {
-      // Flush timed out - return error state so UI can show warning dialog
       state = const AsyncError(
         'Some changes may not have been saved. Log out anyway?',
         StackTrace.empty,
       );
+      return false;
     } on FirebaseException catch (e) {
-      // Firestore error during flush
       state = AsyncError(
         'Sync failed: ${e.message}. Log out anyway?',
         StackTrace.empty,
       );
+      return false;
     } catch (e) {
-      // Unexpected error
       state = AsyncError('Logout error: $e', StackTrace.empty);
+      return false;
     }
-  }
-
-  /// Force logout without waiting for pending writes.
-  Future<void> forceLogout() async {
-    await logout(force: true);
   }
 }
 
@@ -145,8 +141,11 @@ GoRouter appRouter(Ref ref) {
     initialLocation: '/login',
     refreshListenable: refreshStream,
     redirect: (context, state) async {
+      final isLoggedIn = ref.read(authStateProvider).valueOrNull != null;
       final path = state.matchedLocation;
       final isAuthRoute = path == '/login' || path == '/register';
+
+      if (!isLoggedIn) return isAuthRoute ? null : '/login';
 
       if (isAuthRoute) {
         final hasProfile = await ref.read(hasProfileProvider.future);
@@ -158,7 +157,7 @@ GoRouter appRouter(Ref ref) {
         return hasProfile ? '/home' : null;
       }
 
-      return null; // All other routes accessible to authenticated users
+      return null;
     },
     routes: [
       // Auth routes (no shell, no sync indicator)
@@ -233,16 +232,6 @@ GoRouter appRouter(Ref ref) {
         ],
       ),
 
-      // Detail / add / edit routes (outside shell — full-screen, no bottom nav)
-      GoRoute(
-        path:
-            '/edit-profile', // ← if you had this inside the shell, remove from shell and keep here
-        // NOTE: see warning below
-        builder: (_, __) => const _AuthenticatedScaffold(
-          title: 'Edit Profile',
-          child: EditProfileScreen(),
-        ),
-      ),
       GoRoute(
         path: '/discovery/:userId/:skillId',
         builder: (_, state) => _AuthenticatedScaffold(

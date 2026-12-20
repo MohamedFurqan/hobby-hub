@@ -2,21 +2,24 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // User profiles
     match /users/{userId} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
+      // Allow any authenticated user to read profiles (for discovery owner join).
+      // Trade-off: authenticated users can technically read other profile fields
+      // (email, bio) — the client only uses displayName/photoUrl/location.
+      // A production app would use a separate public subcollection.
+      allow read: if request.auth != null;
 
-      // Personal skills subcollection - owner-only CRUD
+      // Owner-only write to their own profile document
+      allow write: if request.auth != null && request.auth.uid == userId;
+
       match /skills/{skillId} {
         allow read, create, update, delete: if request.auth != null && request.auth.uid == userId;
       }
 
-      // Personal sessions subcollection - owner-only CRUD
       match /sessions/{sessionId} {
         allow read, create, update, delete: if request.auth != null && request.auth.uid == userId;
       }
 
-      // Personal resources subcollection - owner-only CRUD (Module 08)
       match /resources/{resourceId} {
         allow read, create, update, delete: if request.auth != null && request.auth.uid == userId;
       }
@@ -25,6 +28,14 @@ service cloud.firestore {
     // Collection group query for discovery (skills only)
     match /{path=**}/skills/{skillId} {
       allow read: if request.auth != null && resource.data.isDiscoverable == true;
+    }
+
+    // Connectivity probe — allows the app to verify Firestore reachability.
+    // The probe reads a non-existent document; this rule prevents PERMISSION_DENIED
+    // from being logged on every connectivity check. Read-only, no data exposed
+    // (the document doesn't exist, so any read returns "not found" without error).
+    match /_connectivity_probe/{doc} {
+      allow read: if request.auth != null;
     }
   }
 }

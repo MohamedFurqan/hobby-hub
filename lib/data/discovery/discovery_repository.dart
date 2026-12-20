@@ -33,8 +33,6 @@ class DiscoveryRepository {
   String? get _currentUid => _auth.currentUser?.uid;
 
   /// Discover skills with optional category filter.
-  /// Name search and location filter are applied client-side after fetch.
-  /// Excludes current user's own skills from results.
   Future<List<DiscoveredSkill>> discoverSkills({
     SkillCategory? category,
     String? searchQuery,
@@ -56,7 +54,9 @@ class DiscoveryRepository {
       query = query.limit(limit);
 
       final snapshot = await query.get();
+      debugPrint('DISCOVERY: got ${snapshot.docs.length} docs from query');
       final currentUid = _currentUid;
+      debugPrint('DISCOVERY: currentUid=$currentUid');
 
       // Process each skill document
       final results = <DiscoveredSkill>[];
@@ -65,6 +65,9 @@ class DiscoveryRepository {
 
         // Skip current user's own skills
         final skillUserId = data['userId'] as String?;
+        debugPrint(
+          'DISCOVERY: skill doc ${doc.id} userId=$skillUserId isDiscoverable=${data['isDiscoverable']}',
+        );
         if (skillUserId == null || skillUserId == currentUid) continue;
 
         // Deserialize skill (treat missing isDiscoverable as false for safety)
@@ -155,6 +158,10 @@ class DiscoveryRepository {
 
       final skill = SkillModel.fromJson(data, doc.id);
 
+      debugPrint(
+        'DISCOVERY: profile read ok for $userId → displayName=${data['displayName']}',
+      );
+
       // Fetch owner's public profile
       final ownerProfile = await _getPublicProfile(userId);
       if (ownerProfile == null) return null;
@@ -171,10 +178,10 @@ class DiscoveryRepository {
   }
 
   /// Fetch only public-safe profile fields for display in discovery.
-  /// Never exposes email, bio, or UID.
   Future<Map<String, dynamic>?> _getPublicProfile(String userId) async {
     try {
       final doc = await _firestore.collection('users').doc(userId).get();
+
       if (!doc.exists) return null;
 
       final data = doc.data()!;

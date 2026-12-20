@@ -201,176 +201,169 @@ class _EditSessionScreenState extends ConsumerState<EditSessionScreen> {
       }
     });
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Edit Session')),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // Show loading if session hasn't loaded yet
-              if (!_dataLoaded && sessionAsync.isLoading)
-                const Center(
-                  child: Padding(
-                    padding: EdgeInsets.all(32),
-                    child: CircularProgressIndicator(),
-                  ),
-                )
-              else if (!_dataLoaded && sessionAsync.hasError)
-                Center(
-                  child: Text(
-                    'Failed to load session data',
-                    style: Theme.of(
-                      context,
-                    ).textTheme.bodyLarge?.copyWith(color: Colors.red),
-                  ),
-                )
-              else ...[
-                // Skill picker (required)
-                skillsAsync.when(
-                  loading: () => const SizedBox(
-                    height: 56,
-                    child: Center(child: CircularProgressIndicator()),
-                  ),
-                  error: (_, __) => const Text('Failed to load skills'),
-                  data: (skills) => DropdownButtonFormField<String>(
-                    initialValue: _selectedSkillId,
-                    decoration: const InputDecoration(labelText: 'Skill *'),
-                    items: skills.map((skill) {
-                      return DropdownMenuItem(
-                        value: skill.skillId,
-                        child: Text(
-                          skill.name,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      );
-                    }).toList(),
-                    onChanged: isLoading
-                        ? null
-                        : (value) {
-                            setState(() {
-                              _selectedSkillId = value;
-                              _selectedSkillName = skills
-                                  .firstWhere((s) => s.skillId == value)
-                                  .name;
-                            });
-                          },
-                  ),
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Show loading if session hasn't loaded yet
+            if (!_dataLoaded && sessionAsync.isLoading)
+              const Center(
+                child: Padding(
+                  padding: EdgeInsets.all(32),
+                  child: CircularProgressIndicator(),
                 ),
-                const SizedBox(height: 16),
-
-                // Title (required)
-                TextField(
-                  controller: _titleController,
-                  decoration: InputDecoration(
-                    labelText: 'Session Title *',
-                    errorText: _titleError,
-                  ),
-                  onChanged: (_) => setState(() => _titleError = null),
-                  enabled: !isLoading,
+              )
+            else if (!_dataLoaded && sessionAsync.hasError)
+              Center(
+                child: Text(
+                  'Failed to load session data',
+                  style: Theme.of(
+                    context,
+                  ).textTheme.bodyLarge?.copyWith(color: Colors.red),
                 ),
-                const SizedBox(height: 16),
-
-                // Date picker
-                InkWell(
-                  onTap: isLoading ? null : _pickDate,
-                  child: InputDecorator(
-                    decoration: const InputDecoration(labelText: 'Date *'),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          '${_sessionDate.day}/${_sessionDate.month}/${_sessionDate.year}',
-                        ),
-                        const Icon(Icons.calendar_today, size: 20),
-                      ],
-                    ),
-                  ),
+              )
+            else ...[
+              // Skill picker (required)
+              skillsAsync.when(
+                loading: () => const SizedBox(
+                  height: 56,
+                  child: Center(child: CircularProgressIndicator()),
                 ),
-                const SizedBox(height: 16),
-
-                // Duration (required)
-                TextField(
-                  controller: _durationController,
-                  decoration: InputDecoration(
-                    labelText: 'Duration (minutes) *',
-                    errorText: _durationError,
-                  ),
-                  keyboardType: TextInputType.number,
-                  onChanged: (_) => setState(() => _durationError = null),
-                  enabled: !isLoading,
+                error: (_, __) => const Text('Failed to load skills'),
+                data: (skills) => DropdownButtonFormField<String>(
+                  initialValue: _selectedSkillId,
+                  decoration: const InputDecoration(labelText: 'Skill *'),
+                  items: skills.map((skill) {
+                    return DropdownMenuItem(
+                      value: skill.skillId,
+                      child: Text(skill.name, overflow: TextOverflow.ellipsis),
+                    );
+                  }).toList(),
+                  onChanged: isLoading
+                      ? null
+                      : (value) {
+                          setState(() {
+                            _selectedSkillId = value;
+                            _selectedSkillName = skills
+                                .firstWhere((s) => s.skillId == value)
+                                .name;
+                          });
+                        },
                 ),
-                const SizedBox(height: 16),
+              ),
+              const SizedBox(height: 16),
 
-                // Notes (optional)
-                TextField(
-                  controller: _notesController,
-                  decoration: const InputDecoration(
-                    labelText: 'Notes',
-                    hintText: 'How did it go? (optional)',
-                    alignLabelWithHint: true,
-                  ),
-                  maxLines: 3,
-                  minLines: 2,
-                  enabled: !isLoading,
+              // Title (required)
+              TextField(
+                controller: _titleController,
+                decoration: InputDecoration(
+                  labelText: 'Session Title *',
+                  errorText: _titleError,
                 ),
-                const SizedBox(height: 16),
+                onChanged: (_) => setState(() => _titleError = null),
+                enabled: !isLoading,
+              ),
+              const SizedBox(height: 16),
 
-                // Image attachment (optional)
-                Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: isLoading ? null : _pickImage,
-                        icon: const Icon(Icons.photo_camera_outlined),
-                        label: Text(
-                          _imageBase64 != null ? 'Change Photo' : 'Add Photo',
-                        ),
+              // Date picker
+              InkWell(
+                onTap: isLoading ? null : _pickDate,
+                child: InputDecorator(
+                  decoration: const InputDecoration(labelText: 'Date *'),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        '${_sessionDate.day}/${_sessionDate.month}/${_sessionDate.year}',
                       ),
-                    ),
-                    if (_imageBase64 != null) ...[
-                      const SizedBox(width: 8),
-                      IconButton(
-                        icon: const Icon(Icons.close),
-                        tooltip: 'Remove photo',
-                        onPressed: isLoading
-                            ? null
-                            : () {
-                                setState(() => _imageBase64 = null);
-                                ref
-                                    .read(
-                                      sessionImagePickerNotifierProvider
-                                          .notifier,
-                                    )
-                                    .clear();
-                              },
-                      ),
+                      const Icon(Icons.calendar_today, size: 20),
                     ],
-                  ],
+                  ),
                 ),
-                if (_imageBase64 != null) ...[
-                  const SizedBox(height: 12),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(8),
-                    child: Image.memory(
-                      base64Decode(_imageBase64!.split(',').last),
-                      height: 120,
-                      fit: BoxFit.cover,
+              ),
+              const SizedBox(height: 16),
+
+              // Duration (required)
+              TextField(
+                controller: _durationController,
+                decoration: InputDecoration(
+                  labelText: 'Duration (minutes) *',
+                  errorText: _durationError,
+                ),
+                keyboardType: TextInputType.number,
+                onChanged: (_) => setState(() => _durationError = null),
+                enabled: !isLoading,
+              ),
+              const SizedBox(height: 16),
+
+              // Notes (optional)
+              TextField(
+                controller: _notesController,
+                decoration: const InputDecoration(
+                  labelText: 'Notes',
+                  hintText: 'How did it go? (optional)',
+                  alignLabelWithHint: true,
+                ),
+                maxLines: 3,
+                minLines: 2,
+                enabled: !isLoading,
+              ),
+              const SizedBox(height: 16),
+
+              // Image attachment (optional)
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: isLoading ? null : _pickImage,
+                      icon: const Icon(Icons.photo_camera_outlined),
+                      label: Text(
+                        _imageBase64 != null ? 'Change Photo' : 'Add Photo',
+                      ),
                     ),
                   ),
+                  if (_imageBase64 != null) ...[
+                    const SizedBox(width: 8),
+                    IconButton(
+                      icon: const Icon(Icons.close),
+                      tooltip: 'Remove photo',
+                      onPressed: isLoading
+                          ? null
+                          : () {
+                              setState(() => _imageBase64 = null);
+                              ref
+                                  .read(
+                                    sessionImagePickerNotifierProvider.notifier,
+                                  )
+                                  .clear();
+                            },
+                    ),
+                  ],
                 ],
-                const SizedBox(height: 32),
-
-                // Save button
-                AppButton(
-                  text: 'Save Changes',
-                  isLoading: isLoading,
-                  onPressed: isLoading ? null : _handleSave,
+              ),
+              if (_imageBase64 != null) ...[
+                const SizedBox(height: 12),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: Image.memory(
+                    base64Decode(_imageBase64!.split(',').last),
+                    height: 120,
+                    fit: BoxFit.cover,
+                  ),
                 ),
               ],
+              const SizedBox(height: 32),
+
+              // Save button
+              AppButton(
+                text: 'Save Changes',
+                isLoading: isLoading,
+                onPressed: isLoading ? null : _handleSave,
+              ),
             ],
-          ),
+          ],
         ),
       ),
     );

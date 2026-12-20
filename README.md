@@ -161,9 +161,3 @@ text
 - Android Studio / Android SDK for Android builds
 - A Firebase project with Authentication (Email/Password) and Firestore enabled
 - Firebase CLI (`npm install -g firebase-tools`) for rules deployment
-
-### Setup Steps
-1. Clone the repository:
-   ```bash
-   git clone <repo-url>
-   cd hobby_hub

@@ -133,114 +133,111 @@ class _EditSkillScreenState extends ConsumerState<EditSkillScreen> {
       }
     });
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Edit Skill')),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // Show loading if skill hasn't loaded yet
-              if (!_dataLoaded && skillAsync.isLoading)
-                const Center(
-                  child: Padding(
-                    padding: EdgeInsets.all(32),
-                    child: CircularProgressIndicator(),
-                  ),
-                )
-              else if (!_dataLoaded && skillAsync.hasError)
-                Center(
-                  child: Text(
-                    'Failed to load skill data',
-                    style: Theme.of(
-                      context,
-                    ).textTheme.bodyLarge?.copyWith(color: Colors.red),
-                  ),
-                )
-              else ...[
-                // Skill name (required)
-                AppTextField(
-                  controller: _nameController,
-                  label: 'Skill Name *',
-                  errorText: _nameError,
-                  onChanged: (_) => setState(() => _nameError = null),
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Show loading if skill hasn't loaded yet
+            if (!_dataLoaded && skillAsync.isLoading)
+              const Center(
+                child: Padding(
+                  padding: EdgeInsets.all(32),
+                  child: CircularProgressIndicator(),
                 ),
-                const SizedBox(height: 16),
+              )
+            else if (!_dataLoaded && skillAsync.hasError)
+              Center(
+                child: Text(
+                  'Failed to load skill data',
+                  style: Theme.of(
+                    context,
+                  ).textTheme.bodyLarge?.copyWith(color: Colors.red),
+                ),
+              )
+            else ...[
+              // Skill name (required)
+              AppTextField(
+                controller: _nameController,
+                label: 'Skill Name *',
+                errorText: _nameError,
+                onChanged: (_) => setState(() => _nameError = null),
+              ),
+              const SizedBox(height: 16),
 
-                // Category dropdown (required)
-                DropdownButtonFormField<SkillCategory>(
-                  initialValue: _selectedCategory,
-                  decoration: const InputDecoration(labelText: 'Category *'),
-                  items: SkillCategory.values.map((cat) {
-                    return DropdownMenuItem(
-                      value: cat,
-                      child: Text(cat.displayName),
-                    );
-                  }).toList(),
-                  onChanged: isLoading
-                      ? null
-                      : (value) => setState(() => _selectedCategory = value),
-                ),
-                const SizedBox(height: 16),
+              // Category dropdown (required)
+              DropdownButtonFormField<SkillCategory>(
+                initialValue: _selectedCategory,
+                decoration: const InputDecoration(labelText: 'Category *'),
+                items: SkillCategory.values.map((cat) {
+                  return DropdownMenuItem(
+                    value: cat,
+                    child: Text(cat.displayName),
+                  );
+                }).toList(),
+                onChanged: isLoading
+                    ? null
+                    : (value) => setState(() => _selectedCategory = value),
+              ),
+              const SizedBox(height: 16),
 
-                // Proficiency dropdown
-                DropdownButtonFormField<int>(
-                  initialValue: _selectedProficiency,
-                  decoration: const InputDecoration(
-                    labelText: 'Proficiency Level',
-                  ),
-                  items: const [
-                    DropdownMenuItem(value: 1, child: Text('1 - Beginner')),
-                    DropdownMenuItem(value: 2, child: Text('2 - Elementary')),
-                    DropdownMenuItem(value: 3, child: Text('3 - Intermediate')),
-                    DropdownMenuItem(value: 4, child: Text('4 - Advanced')),
-                    DropdownMenuItem(value: 5, child: Text('5 - Expert')),
-                  ],
-                  onChanged: isLoading
-                      ? null
-                      : (value) {
-                          if (value != null) {
-                            setState(() => _selectedProficiency = value);
-                          }
-                        },
+              // Proficiency dropdown
+              DropdownButtonFormField<int>(
+                initialValue: _selectedProficiency,
+                decoration: const InputDecoration(
+                  labelText: 'Proficiency Level',
                 ),
-                const SizedBox(height: 16),
+                items: const [
+                  DropdownMenuItem(value: 1, child: Text('1 - Beginner')),
+                  DropdownMenuItem(value: 2, child: Text('2 - Elementary')),
+                  DropdownMenuItem(value: 3, child: Text('3 - Intermediate')),
+                  DropdownMenuItem(value: 4, child: Text('4 - Advanced')),
+                  DropdownMenuItem(value: 5, child: Text('5 - Expert')),
+                ],
+                onChanged: isLoading
+                    ? null
+                    : (value) {
+                        if (value != null) {
+                          setState(() => _selectedProficiency = value);
+                        }
+                      },
+              ),
+              const SizedBox(height: 16),
 
-                // Description
-                TextField(
-                  controller: _descriptionController,
-                  decoration: const InputDecoration(
-                    labelText: 'Description',
-                    hintText: 'Tell us more about this skill (optional)',
-                    alignLabelWithHint: true,
-                  ),
-                  maxLines: 3,
-                  minLines: 2,
-                  enabled: !isLoading,
+              // Description
+              TextField(
+                controller: _descriptionController,
+                decoration: const InputDecoration(
+                  labelText: 'Description',
+                  hintText: 'Tell us more about this skill (optional)',
+                  alignLabelWithHint: true,
                 ),
-                const SizedBox(height: 32),
+                maxLines: 3,
+                minLines: 2,
+                enabled: !isLoading,
+              ),
+              const SizedBox(height: 32),
 
-                SwitchListTile(
-                  title: const Text('Make Discoverable'),
-                  subtitle: const Text('Allow others to find this skill'),
-                  value: _isDiscoverable,
-                  onChanged: isLoading
-                      ? null
-                      : (value) => setState(() => _isDiscoverable = value),
-                  contentPadding: EdgeInsets.zero,
-                ),
-                const SizedBox(height: 16),
+              SwitchListTile(
+                title: const Text('Make Discoverable'),
+                subtitle: const Text('Allow others to find this skill'),
+                value: _isDiscoverable,
+                onChanged: isLoading
+                    ? null
+                    : (value) => setState(() => _isDiscoverable = value),
+                contentPadding: EdgeInsets.zero,
+              ),
+              const SizedBox(height: 16),
 
-                // Save button
-                AppButton(
-                  text: 'Save Changes',
-                  isLoading: isLoading,
-                  onPressed: isLoading ? null : _handleSave,
-                ),
-              ],
+              // Save button
+              AppButton(
+                text: 'Save Changes',
+                isLoading: isLoading,
+                onPressed: isLoading ? null : _handleSave,
+              ),
             ],
-          ),
+          ],
         ),
       ),
     );
